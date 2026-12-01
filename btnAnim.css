@@ -2,22 +2,41 @@
    GEOMETRY DASH BUTTON ANIMATIONS (btnAnim.css)
    =================================================== */
 
-.btn {
+.btn,
+.gd-btn,
+[data-gd-anim] {
   cursor: pointer;
   will-change: transform;
-  user-select: none;
-  -webkit-user-drag: none;
   transform-origin: center center;
   transform: scale(1);
 }
 
+/* Lock text selection only on non-draggable buttons */
+.btn:not([draggable="true"]):not(.is-draggable),
+.gd-btn:not([draggable="true"]):not(.is-draggable),
+[data-gd-anim]:not([draggable="true"]):not(.is-draggable) {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Allow dragging on draggable targets */
+[draggable="true"],
+.is-draggable {
+  -webkit-user-drag: element;
+  touch-action: none;
+}
+
 /* HOVER-AWAY RELEASE ANIMATION */
-.btn.gd-release {
+.btn.gd-release,
+.gd-btn.gd-release,
+[data-gd-anim].gd-release {
   animation: gdRelease 0.26s ease-out forwards;
 }
 
 /* HOLD / CLICK ANIMATION */
-.btn.gd-hold {
+.btn.gd-hold,
+.gd-btn.gd-hold,
+[data-gd-anim].gd-hold {
   animation: gdHold 0.26s forwards !important;
 }
 
@@ -25,11 +44,6 @@
    KEYFRAME SEQUENCES (STANDARD)
    --------------------------------------------------- */
 
-/* HOLD SEQUENCE:
-   0.11s (42.8%): Scale 1 -> 1.2 (Slow start, fast end)
-   0.075s (71.4%): Scale 1.2 -> 1.15
-   0.075s (100%):  Scale 1.15 -> 1.2
-*/
 @keyframes gdHold {
   0% {
     transform: scale(1);
@@ -48,11 +62,6 @@
   }
 }
 
-/* HOVER-AWAY RELEASE SEQUENCE:
-   0.11s (42.8%): Scale 1.2 -> 1
-   0.075s (71.4%): Scale 1 -> 1.05
-   0.075s (100%):  Scale 1.05 -> 1
-*/
 @keyframes gdRelease {
   0% {
     transform: scale(1.2);
