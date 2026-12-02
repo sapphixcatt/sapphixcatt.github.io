@@ -6,91 +6,545 @@
     <title>Google Search</title>
     <link rel="icon" type="image/png" href="google.png">
     <style>
-        body {
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
             background-color: #202124;
-            color: #ffffff;
             font-family: Arial, sans-serif;
             display: flex;
-            flex-direction: column;
             justify-content: center;
             align-items: center;
-            height: 100vh;
-            margin: 0;
+            overflow: hidden;
         }
-        .status-box {
-            text-align: center;
+        .lang-picker-wrap {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 20;
         }
-        .loader {
-            border: 4px solid #3c4043;
-            border-top: 4px solid #8ab4f8;
+        .lang-box {
+            min-width: 155px;
+            height: 44px;
+            padding: 0 14px;
+            border-radius: 12px;
+            background-color: #202124;
+            border: 2px solid #8ab4f8;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            user-select: none;
+            transition: transform 0.12s ease, background-color 0.15s ease;
+        }
+        .lang-box:hover {
+            background-color: #282a2f;
+        }
+        .lang-box:active {
+            transform: scale(0.98);
+        }
+        .lang-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            min-width: 190px;
+            max-height: 300px;
+            overflow-y: auto;
+            border-radius: 12px;
+            background-color: #202124;
+            border: 2px solid #8ab4f8;
+            padding: 6px;
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+        .lang-menu.open {
+            display: flex;
+        }
+        .lang-option {
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: bold;
+            padding: 8px 12px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .lang-option:hover {
+            background-color: #2c2f36;
+        }
+        .lang-option.selected {
+            color: #8ab4f8;
+        }
+        .flood-circle {
+            width: 190px;
+            height: 190px;
             border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 15px auto;
+            background-color: #202124;
+            border: 4px solid #8ab4f8;
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            user-select: none;
+            transition: border-color 0.2s ease, transform 0.12s ease;
         }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+        .flood-circle:hover {
+            transform: scale(1.03);
+        }
+        .flood-circle:active {
+            transform: scale(0.97);
+        }
+        .flood-circle.active {
+            border-color: #f28b82;
         }
     </style>
 </head>
 <body>
 
-    <div class="status-box">
-        <div class="loader"></div>
-        <p id="statusText">Loading Google Favicon...</p>
+    <div class="lang-picker-wrap">
+        <button id="langBoxBtn" class="lang-box" type="button" aria-expanded="false">
+            <span id="langBoxLabel">Language</span>
+            <span aria-hidden="true">▾</span>
+        </button>
+        <div id="langMenu" class="lang-menu" role="listbox"></div>
     </div>
 
-    <script>
-        const pool = [
-            "cats", "dogs", "science", "math", "history", "space", "coding", "gaming", "music", "art",
-            "sports", "cooking", "travel", "books", "movies", "nature", "physics", "chemistry", "biology", "geography",
-            "technology", "computers", "phones", "cars", "planes", "trains", "architecture", "design", "photography", "finance",
-            "economics", "psychology", "philosophy", "sociology", "astronomy", "geology", "botany", "zoology", "meteorology", "oceanography"
-        ];
+    <button id="floodCircleBtn" class="flood-circle" type="button">Start Flooding</button>
 
-        const statusText = document.getElementById('statusText');
+    <script>
+        const languages = {
+            en: {
+                name: "English",
+                words: [
+                    "cats", "dogs", "science", "math", "history", "space", "coding", "music", "art",
+                    "sports", "cooking", "travel", "books", "movies", "nature", "physics", "chemistry", "biology", "geography",
+                    "technology", "computers", "phones", "cars", "planes", "trains", "architecture", "design", "photography", "finance",
+                    "economics", "psychology", "philosophy", "sociology", "astronomy", "geology", "botany", "zoology", "meteorology", "oceanography",
+                    "literature", "poetry", "theater", "sculpture", "painting", "pottery", "origami", "gardening", "baking", "nutrition",
+                    "fitness", "yoga", "running", "swimming", "cycling", "hiking", "camping", "fishing", "birdwatching", "stargazing",
+                    "weather", "climate", "forests", "oceans", "mountains", "rivers", "deserts", "volcanoes", "glaciers", "islands",
+                    "planets", "stars", "galaxies", "comets", "asteroids", "telescopes", "satellites", "rockets", "robotics", "engineering",
+                    "electronics", "mechanics", "carpentry", "plumbing", "sewing", "knitting", "calligraphy", "typography", "linguistics", "languages",
+                    "grammar", "vocabulary", "algebra", "geometry", "calculus", "statistics", "probability", "logic", "ethics", "anthropology",
+                    "archaeology", "paleontology", "dinosaurs", "fossils", "minerals", "crystals", "ecology", "conservation",
+                    "wildlife", "mammals", "birds", "reptiles", "amphibians", "insects", "butterflies", "dolphins", "whales", "penguins",
+                    "elephants", "giraffes", "lions", "tigers", "bears", "wolves", "foxes", "owls", "eagles", "sharks",
+                    "recipes", "ingredients", "spices", "herbs", "coffee", "tea", "chocolate", "cheese", "bread", "pasta",
+                    "fruits", "vegetables", "grains", "honey", "olive oil", "agriculture", "farming", "beekeeping", "forestry", "horticulture",
+                    "medicine", "anatomy", "genetics", "microbiology", "immunology", "neuroscience", "cardiology", "optometry", "dentistry", "pharmacology",
+                    "health", "wellness", "sleep", "hydration", "vitamins", "exercise", "meditation", "mindfulness", "ergonomics",
+                    "business", "marketing", "accounting", "management", "leadership", "entrepreneurship", "investing", "banking", "logistics",
+                    "manufacturing", "transportation", "aviation", "navigation", "cartography", "urban planning", "civil engineering", "renewable energy", "solar power", "wind energy",
+                    "recycling", "sustainability", "water cycle", "photosynthesis", "electricity", "magnetism", "gravity", "thermodynamics", "optics", "acoustics",
+                    "symphony", "orchestra", "jazz", "classical music", "guitar", "piano", "violin", "percussion", "choir", "songwriting",
+                    "cinema", "documentaries", "animation", "screenwriting", "cinematography", "journalism", "publishing", "libraries", "museums"
+                ],
+                phrases: [
+                    (a, b, c) => `${a} ${b} ${c} facts`,
+                    (a, b) => `what is ${a} and ${b}`,
+                    (a, b) => `how does ${a} relate to ${b}`,
+                    (a, b, c) => `beginners guide to ${a} ${b} ${c}`,
+                    (a, b) => `history of ${a} in ${b}`,
+                    (a, b) => `${a} vs ${b} explained`,
+                    (a, b, c) => `interesting facts about ${a} ${b} and ${c}`,
+                    (a, b) => `introduction to ${a} and ${b}`,
+                    (a, b) => `why is ${a} important for ${b}`,
+                    (a, b, c) => `study notes on ${a} ${b} ${c}`,
+                    (a, b) => `common examples of ${a} in ${b}`,
+                    (a, b) => `how to learn ${a} and ${b}`
+                ],
+                suffix: "Google Search"
+            },
+            es: {
+                name: "Español",
+                words: [
+                    "gatos", "perros", "ciencia", "matematicas", "historia", "espacio", "programacion", "musica", "arte",
+                    "deportes", "cocina", "viajes", "libros", "peliculas", "naturaleza", "fisica", "quimica", "biologia", "geografia",
+                    "tecnologia", "computadoras", "telefonos", "autos", "aviones", "trenes", "arquitectura", "diseno", "fotografia", "finanzas",
+                    "economia", "psicologia", "filosofia", "astronomia", "geologia", "botanica", "zoologia", "clima", "bosques", "oceanos",
+                    "montanas", "rios", "desiertos", "volcanes", "planetas", "estrellas", "galaxias", "ingenieria", "medicina", "anatomia",
+                    "genetica", "salud", "nutricion", "lectura", "poesia", "teatro", "pintura", "escultura", "agricultura", "energia"
+                ],
+                phrases: [
+                    (a, b, c) => `datos sobre ${a} ${b} y ${c}`,
+                    (a, b) => `que es ${a} y ${b}`,
+                    (a, b) => `historia de ${a} en ${b}`,
+                    (a, b, c) => `guia basica de ${a} ${b} ${c}`,
+                    (a, b) => `diferencia entre ${a} y ${b}`,
+                    (a, b) => `importancia de ${a} para ${b}`,
+                    (a, b) => `ejemplos de ${a} en ${b}`
+                ],
+                suffix: "Buscar en Google"
+            },
+            fr: {
+                name: "Français",
+                words: [
+                    "chats", "chiens", "science", "mathematiques", "histoire", "espace", "programmation", "musique", "art",
+                    "sport", "cuisine", "voyage", "livres", "films", "nature", "physique", "chimie", "biologie", "geographie",
+                    "technologie", "ordinateurs", "telephones", "voitures", "avions", "trains", "architecture", "design", "photographie", "finance",
+                    "economie", "psychologie", "philosophie", "astronomie", "geologie", "botanique", "zoologie", "climat", "forets", "oceans",
+                    "montagnes", "rivieres", "deserts", "volcans", "planetes", "etoiles", "galaxies", "ingenierie", "medecine", "anatomie",
+                    "genetique", "sante", "nutrition", "lecture", "poesie", "theatre", "peinture", "sculpture", "agriculture", "energie"
+                ],
+                phrases: [
+                    (a, b, c) => `infos sur ${a} ${b} et ${c}`,
+                    (a, b) => `quest ce que ${a} et ${b}`,
+                    (a, b) => `histoire de ${a} en ${b}`,
+                    (a, b, c) => `guide debutant ${a} ${b} ${c}`,
+                    (a, b) => `difference entre ${a} et ${b}`,
+                    (a, b) => `pourquoi ${a} est important pour ${b}`,
+                    (a, b) => `exemples de ${a} en ${b}`
+                ],
+                suffix: "Recherche Google"
+            },
+            de: {
+                name: "Deutsch",
+                words: [
+                    "katzen", "hunde", "wissenschaft", "mathematik", "geschichte", "weltraum", "programmieren", "musik", "kunst",
+                    "sport", "kochen", "reisen", "buecher", "filme", "natur", "physik", "chemie", "biologie", "geografie",
+                    "technologie", "computer", "handys", "autos", "flugzeuge", "zuege", "architektur", "design", "fotografie", "finanzen",
+                    "wirtschaft", "psychologie", "philosophie", "astronomie", "geologie", "botanik", "zoologie", "klima", "waelder", "ozeane",
+                    "berge", "fluesse", "wuesten", "vulkane", "planeten", "sterne", "galaxien", "ingenieurwesen", "medizin", "anatomie",
+                    "genetik", "gesundheit", "ernaehrung", "lesen", "poesie", "theater", "malerei", "bildhauerei", "landwirtschaft", "energie"
+                ],
+                phrases: [
+                    (a, b, c) => `fakten ueber ${a} ${b} und ${c}`,
+                    (a, b) => `was ist ${a} und ${b}`,
+                    (a, b) => `geschichte von ${a} in ${b}`,
+                    (a, b, c) => `einfuehrung in ${a} ${b} ${c}`,
+                    (a, b) => `${a} vs ${b} erklaert`,
+                    (a, b) => `warum ${a} wichtig ist fuer ${b}`,
+                    (a, b) => `beispiele fuer ${a} in ${b}`
+                ],
+                suffix: "Google Suche"
+            },
+            pt: {
+                name: "Português",
+                words: [
+                    "gatos", "caes", "ciencia", "matematica", "historia", "espaco", "programacao", "musica", "arte",
+                    "esportes", "culinaria", "viagens", "livros", "filmes", "natureza", "fisica", "quimica", "biologia", "geografia",
+                    "tecnologia", "computadores", "celulares", "carros", "avioes", "trens", "arquitetura", "design", "fotografia", "financas",
+                    "economia", "psicologia", "filosofia", "astronomia", "geologia", "botanica", "zoologia", "clima", "florestas", "oceanos",
+                    "montanhas", "rios", "desertos", "vulcoes", "planetas", "estrelas", "galaxias", "engenharia", "medicina", "anatomia",
+                    "genetica", "saude", "nutricao", "leitura", "poesia", "teatro", "pintura", "escultura", "agricultura", "energia"
+                ],
+                phrases: [
+                    (a, b, c) => `fatos sobre ${a} ${b} e ${c}`,
+                    (a, b) => `o que e ${a} e ${b}`,
+                    (a, b) => `historia de ${a} em ${b}`,
+                    (a, b, c) => `guia basico de ${a} ${b} ${c}`,
+                    (a, b) => `diferenca entre ${a} e ${b}`,
+                    (a, b) => `importancia de ${a} para ${b}`,
+                    (a, b) => `exemplos de ${a} em ${b}`
+                ],
+                suffix: "Pesquisa Google"
+            },
+            it: {
+                name: "Italiano",
+                words: [
+                    "gatti", "cani", "scienza", "matematica", "storia", "spazio", "programmazione", "musica", "arte",
+                    "sport", "cucina", "viaggi", "libri", "film", "natura", "fisica", "chimica", "biologia", "geografia",
+                    "tecnologia", "computer", "telefoni", "auto", "aerei", "treni", "architettura", "design", "fotografia", "finanza",
+                    "economia", "psicologia", "filosofia", "astronomia", "geologia", "botanica", "zoologia", "clima", "foreste", "oceani",
+                    "montagne", "fiumi", "deserti", "vulcani", "pianeti", "stelle", "galassie", "ingegneria", "medicina", "anatomia",
+                    "genetica", "salute", "nutrizione", "lettura", "poesia", "teatro", "pittura", "scultura", "agricoltura", "energia"
+                ],
+                phrases: [
+                    (a, b, c) => `curiosita su ${a} ${b} e ${c}`,
+                    (a, b) => `cos e ${a} e ${b}`,
+                    (a, b) => `storia di ${a} in ${b}`,
+                    (a, b, c) => `guida base a ${a} ${b} ${c}`,
+                    (a, b) => `differenza tra ${a} e ${b}`,
+                    (a, b) => `importanza di ${a} per ${b}`,
+                    (a, b) => `esempi di ${a} in ${b}`
+                ],
+                suffix: "Ricerca Google"
+            },
+            da: {
+                name: "Dansk",
+                words: [
+                    "katte", "hunde", "videnskab", "matematik", "historie", "rummet", "programmering", "musik", "kunst",
+                    "sport", "madlavning", "rejser", "boeger", "film", "natur", "fysik", "kemi", "biologi", "geografi",
+                    "teknologi", "computere", "telefoner", "biler", "fly", "tog", "arkitektur", "design", "fotografi", "oekonomi",
+                    "psykologi", "filosofi", "astronomi", "geologi", "botanik", "zoologi", "klima", "skove", "have",
+                    "bjerge", "floder", "oerkener", "vulkaner", "planeter", "stjerner", "galakser", "ingenioerkunst", "medicin", "anatomi",
+                    "genetik", "sundhed", "ernaering", "laesning", "poesi", "teater", "maleri", "landbrug", "energi"
+                ],
+                phrases: [
+                    (a, b, c) => `fakta om ${a} ${b} og ${c}`,
+                    (a, b) => `hvad er ${a} og ${b}`,
+                    (a, b) => `historien bag ${a} i ${b}`,
+                    (a, b, c) => `introduktion til ${a} ${b} ${c}`,
+                    (a, b) => `forskel paa ${a} og ${b}`,
+                    (a, b) => `hvorfor ${a} er vigtig for ${b}`,
+                    (a, b) => `eksempler paa ${a} i ${b}`
+                ],
+                suffix: "Google-søgning"
+            },
+            nl: {
+                name: "Nederlands",
+                words: [
+                    "katten", "honden", "wetenschap", "wiskunde", "geschiedenis", "ruimte", "programmeren", "muziek", "kunst",
+                    "sport", "koken", "reizen", "boeken", "films", "natuur", "natuurkunde", "scheikunde", "biologie", "aardrijkskunde",
+                    "technologie", "computers", "telefoons", "autos", "vliegtuigen", "treinen", "architectuur", "ontwerp", "fotografie", "financieen",
+                    "economie", "psychologie", "filosofie", "astronomie", "geologie", "plantkunde", "dierkunde", "klimaat", "bossen", "oceanen",
+                    "bergen", "rivieren", "woestijnen", "vulkanen", "planeten", "sterren", "sterrenstelsels", "techniek", "geneeskunde", "anatomie",
+                    "genetica", "gezondheid", "voeding", "lezen", "poezie", "theater", "schilderkunst", "landbouw", "energie"
+                ],
+                phrases: [
+                    (a, b, c) => `feitjes over ${a} ${b} en ${c}`,
+                    (a, b) => `wat is ${a} en ${b}`,
+                    (a, b) => `geschiedenis van ${a} in ${b}`,
+                    (a, b, c) => `basisgids voor ${a} ${b} ${c}`,
+                    (a, b) => `verschil tussen ${a} en ${b}`,
+                    (a, b) => `waarom ${a} belangrijk is voor ${b}`,
+                    (a, b) => `voorbeelden van ${a} in ${b}`
+                ],
+                suffix: "Google Zoeken"
+            },
+            sv: {
+                name: "Svenska",
+                words: [
+                    "katter", "hundar", "vetenskap", "matematik", "historia", "rymden", "programmering", "musik", "konst",
+                    "sport", "matlagning", "resor", "bocker", "filmer", "natur", "fysik", "kemi", "biologi", "geografi",
+                    "teknik", "datorer", "telefoner", "bilar", "flygplan", "tag", "arkitektur", "design", "fotografi", "ekonomi",
+                    "psykologi", "filosofi", "astronomi", "geologi", "botanik", "zoologi", "klimat", "skogar", "hav",
+                    "berg", "floder", "oknar", "vulkaner", "planeter", "stjarnor", "galaxer", "ingenjorskonst", "medicin", "anatomi",
+                    "genetik", "halsa", "naring", "lasning", "poesi", "teater", "maleri", "jordbruk", "energi"
+                ],
+                phrases: [
+                    (a, b, c) => `fakta om ${a} ${b} och ${c}`,
+                    (a, b) => `vad ar ${a} och ${b}`,
+                    (a, b) => `historia om ${a} i ${b}`,
+                    (a, b, c) => `grundkurs i ${a} ${b} ${c}`,
+                    (a, b) => `skillnad mellan ${a} och ${b}`,
+                    (a, b) => `varfor ${a} ar viktigt for ${b}`,
+                    (a, b) => `exempel pa ${a} i ${b}`
+                ],
+                suffix: "Google Sok"
+            },
+            no: {
+                name: "Norsk",
+                words: [
+                    "katter", "hunder", "vitenskap", "matematikk", "historie", "verdensrommet", "programmering", "musikk", "kunst",
+                    "sport", "matlaging", "reiser", "boker", "filmer", "natur", "fysikk", "kjemi", "biologi", "geografi",
+                    "teknologi", "datamaskiner", "telefoner", "biler", "fly", "tog", "arkitektur", "design", "fotografi", "okonomi",
+                    "psykologi", "filosofi", "astronomi", "geologi", "botanikk", "zoologi", "klima", "skoger", "hav",
+                    "fjell", "elver", "orkener", "vulkaner", "planeter", "stjerner", "galakser", "ingeniorfag", "medisin", "anatomi",
+                    "genetikk", "helse", "ernaering", "lesing", "poesi", "teater", "maleri", "landbruk", "energi"
+                ],
+                phrases: [
+                    (a, b, c) => `fakta om ${a} ${b} og ${c}`,
+                    (a, b) => `hva er ${a} og ${b}`,
+                    (a, b) => `historien om ${a} i ${b}`,
+                    (a, b, c) => `grunnleggende om ${a} ${b} ${c}`,
+                    (a, b) => `forskjell paa ${a} og ${b}`,
+                    (a, b) => `hvorfor ${a} er viktig for ${b}`,
+                    (a, b) => `eksempler paa ${a} i ${b}`
+                ],
+                suffix: "Google Sok"
+            },
+            pl: {
+                name: "Polski",
+                words: [
+                    "koty", "psy", "nauka", "matematyka", "historia", "kosmos", "programowanie", "muzyka", "sztuka",
+                    "sport", "gotowanie", "podroze", "ksiazki", "filmy", "przyroda", "fizyka", "chemia", "biologia", "geografia",
+                    "technologia", "komputery", "telefony", "samochody", "samoloty", "pociagi", "architektura", "projektowanie", "fotografia", "finanse",
+                    "ekonomia", "psychologia", "filozofia", "astronomia", "geologia", "botanika", "zoologia", "klimat", "lasy", "oceany",
+                    "gory", "rzeki", "pustynie", "wulkany", "planety", "gwiazdy", "galaktyki", "inzynieria", "medycyna", "anatomia",
+                    "genetyka", "zdrowie", "zywienie", "czytanie", "poezja", "teatr", "malarstwo", "rolnictwo", "energia"
+                ],
+                phrases: [
+                    (a, b, c) => `ciekawostki o ${a} ${b} i ${c}`,
+                    (a, b) => `co to jest ${a} i ${b}`,
+                    (a, b) => `historia ${a} w ${b}`,
+                    (a, b, c) => `podstawy ${a} ${b} ${c}`,
+                    (a, b) => `roznica miedzy ${a} a ${b}`,
+                    (a, b) => `dlaczego ${a} jest wazne dla ${b}`,
+                    (a, b) => `przyklady ${a} w ${b}`
+                ],
+                suffix: "Szukaj w Google"
+            },
+            ja: {
+                name: "日本語",
+                words: [
+                    "ねこ", "いぬ", "かがく", "すうがく", "れきし", "うちゅう", "プログラミング", "おんがく", "びじゅつ",
+                    "スポーツ", "りょうり", "りょこう", "ほん", "えいが", "しぜん", "ぶつり", "かがく", "せいぶつ", "ちり",
+                    "テクノロジー", "パソコン", "スマホ", "くるま", "ひこうき", "でんしゃ", "けんちく", "デザイン", "しゃしん", "きんゆう",
+                    "けいざい", "しんりがく", "てつがく", "てんもんがく", "ちしがく", "しょくぶつがく", "どうぶつがく", "きこう", "もり", "うみ",
+                    "やま", "かわ", "さばく", "かざん", "わくせい", "ほし", "ぎんが", "こうがく", "いがく", "かいぼうがく",
+                    "いでんがく", "けんこう", "えいよう", "どくしょ", "し", "えんげき", "かいが", "ちょうこく", "のうぎょう", "エネルギー"
+                ],
+                phrases: [
+                    (a, b, c) => `${a} ${b} ${c} 事実`,
+                    (a, b) => `${a} と ${b} とは`,
+                    (a, b) => `${b} における ${a} の歴史`,
+                    (a, b, c) => `${a} ${b} ${c} 入門`,
+                    (a, b) => `${a} と ${b} の違い`,
+                    (a, b) => `${b} にとって ${a} が重要な理由`,
+                    (a, b) => `${b} の ${a} の例`
+                ],
+                suffix: "Google 検索"
+            },
+            ko: {
+                name: "한국어",
+                words: [
+                    "고양이", "강아지", "과학", "수학", "역사", "우주", "프로그래밍", "음악", "미술",
+                    "스포츠", "요리", "여행", "책", "영화", "자연", "물리", "화학", "생물", "지리",
+                    "기술", "컴퓨터", "스마트폰", "자동차", "비행기", "기차", "건축", "디자인", "사진", "금융",
+                    "경제", "심리학", "철학", "천문학", "지질학", "식물학", "동물학", "기후", "숲", "바다",
+                    "산", "강", "사막", "화산", "행성", "별", "은하", "공학", "의학", "해부학",
+                    "유전학", "건강", "영양", "독서", "시", "연극", "회화", "조각", "농업", "에너지"
+                ],
+                phrases: [
+                    (a, b, c) => `${a} ${b} ${c} 사실`,
+                    (a, b) => `${a} 와 ${b} 란`,
+                    (a, b) => `${b} 에서 ${a} 의 역사`,
+                    (a, b, c) => `${a} ${b} ${c} 입문`,
+                    (a, b) => `${a} 와 ${b} 차이`,
+                    (a, b) => `${b} 에 ${a} 가 중요한 이유`,
+                    (a, b) => `${b} 의 ${a} 예시`
+                ],
+                suffix: "Google 검색"
+            }
+        };
+
+        const langBoxBtn = document.getElementById('langBoxBtn');
+        const langBoxLabel = document.getElementById('langBoxLabel');
+        const langMenu = document.getElementById('langMenu');
+        const floodBtn = document.getElementById('floodCircleBtn');
+
+        let selectedLang = 'en';
+        let count = 0;
+        let interval = null;
 
         const preloadImg = new Image();
-        preloadImg.onload = function() {
-            statusText.textContent = "Flooding history (0/100)...";
-            startFlooding();
-        };
-        preloadImg.onerror = function() {
-            statusText.textContent = "Flooding history (0/100)...";
-            startFlooding();
-        };
         preloadImg.src = 'google.png';
 
+        function buildLanguageMenu() {
+            langMenu.innerHTML = '';
+            Object.entries(languages).forEach(([code, data]) => {
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.className = 'lang-option' + (code === selectedLang ? ' selected' : '');
+                option.setAttribute('role', 'option');
+                option.setAttribute('aria-selected', code === selectedLang ? 'true' : 'false');
+                option.innerHTML = `<span>${data.name}</span><span>${code === selectedLang ? '✓' : ''}</span>`;
+                option.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectedLang = code;
+                    langBoxLabel.textContent = `Language: ${data.name}`;
+                    buildLanguageMenu();
+                    closeLangMenu();
+                });
+                langMenu.appendChild(option);
+            });
+        }
+
+        function openLangMenu() {
+            langMenu.classList.add('open');
+            langBoxBtn.setAttribute('aria-expanded', 'true');
+        }
+
+        function closeLangMenu() {
+            langMenu.classList.remove('open');
+            langBoxBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        langBoxBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (langMenu.classList.contains('open')) {
+                closeLangMenu();
+            } else {
+                openLangMenu();
+            }
+        });
+
+        document.addEventListener('click', () => {
+            closeLangMenu();
+        });
+
+        function pickRandom(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function generateQueryForLang(langCode) {
+            const langData = languages[langCode] || languages.en;
+            const pool = langData.words;
+            const phrases = langData.phrases;
+
+            const w1 = pickRandom(pool);
+            let w2 = pickRandom(pool);
+            while (pool.length > 1 && w2 === w1) w2 = pickRandom(pool);
+            let w3 = pickRandom(pool);
+            while (pool.length > 2 && (w3 === w1 || w3 === w2)) w3 = pickRandom(pool);
+
+            const template = pickRandom(phrases);
+            return {
+                query: template(w1, w2, w3),
+                suffix: langData.suffix
+            };
+        }
+
         function startFlooding() {
-            let count = 0;
-            const total = 100;
+            if (interval !== null) return;
 
-            const interval = setInterval(() => {
-                if (count < total) {
-                    const w1 = pool[Math.floor(Math.random() * pool.length)];
-                    const w2 = pool[Math.floor(Math.random() * pool.length)];
-                    const w3 = pool[Math.floor(Math.random() * pool.length)];
-                    const query = `${w1} ${w2} ${w3} facts`;
-                    
-                    document.title = `${query} - Google Search`;
-                    try {
-                        history.pushState({ page: count }, "", `?q=${encodeURIComponent(query)}&t=${Date.now()}_${count}`);
-                    } catch (e) {}
+            floodBtn.classList.add('active');
+            floodBtn.textContent = 'Stop Flooding';
 
-                    count++;
-                    statusText.textContent = `Flooding history (${count}/${total})...`;
-                } else {
-                    clearInterval(interval);
-                    statusText.textContent = "Complete! Closing window...";
-                    
-                    setTimeout(() => {
-                        window.close();
-                    }, 400);
-                }
+            interval = setInterval(() => {
+                const { query, suffix } = generateQueryForLang(selectedLang);
+
+                document.title = `${query} - ${suffix}`;
+                try {
+                    history.pushState(
+                        { page: count, lang: selectedLang },
+                        "",
+                        `?q=${encodeURIComponent(query)}&hl=${selectedLang}&t=${Date.now()}_${count}`
+                    );
+                } catch (e) {}
+
+                count++;
             }, 15);
         }
+
+        function stopFlooding() {
+            if (interval !== null) {
+                clearInterval(interval);
+                interval = null;
+            }
+            floodBtn.classList.remove('active');
+            floodBtn.textContent = 'Start Flooding';
+        }
+
+        floodBtn.addEventListener('click', () => {
+            if (interval === null) {
+                startFlooding();
+            } else {
+                stopFlooding();
+            }
+        });
+
+        buildLanguageMenu();
     </script>
 
 </body>

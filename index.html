@@ -251,52 +251,14 @@
             }
         }
 
-        /* Close Button: zips hella fast to top-left while scaling up; shifts slightly down-right on 0.9x and back on 1x */
+        /* Close Button: center anchored directly on the top-left corner of GJ_square */
         .close-btn-container {
-            position: fixed;
-            top: 50%;
-            left: 50%;
+            position: absolute;
+            top: -48px;
+            left: -48px;
+            transform: translate(-50%, -50%);
             width: 110px;
             z-index: 65;
-            display: none;
-            transform: translate(-50%, -50%) scale(0);
-            transform-origin: center center;
-        }
-
-        .close-btn-container.active {
-            display: block;
-        }
-
-        .close-btn-container.animate-open {
-            animation: gdCloseMoveScale 0.3s linear forwards;
-        }
-
-        @keyframes gdCloseMoveScale {
-            0% {
-                top: 50%;
-                left: 50%;
-                transform: translate(-50%, -50%) scale(0);
-            }
-            18% {
-                top: 20px;
-                left: 20px;
-                transform: translate(0, 0) scale(1.1);
-            }
-            33.333% {
-                top: 20px;
-                left: 20px;
-                transform: translate(0, 0) scale(1.1);
-            }
-            66.667% {
-                top: 20px;
-                left: 20px;
-                transform: translate(10px, 10px) scale(0.9);
-            }
-            100% {
-                top: 20px;
-                left: 20px;
-                transform: translate(0, 0) scale(1);
-            }
         }
 
         .close-btn-container img {
@@ -325,7 +287,7 @@
             z-index: 60;
         }
 
-        /* First Setting Row: 5px below Settings title on Y axis, left side of GJ square, ending at center X line */
+        /* First Setting Row: left side of GJ square, matching the checkbox and left-aligned text */
         .setting-row-cloak {
             position: absolute;
             top: 70px;
@@ -379,18 +341,20 @@
         .cloak-label {
             position: relative;
             top: 0;
-            margin-left: auto;
             font-family: 'Pusab', sans-serif;
             font-size: 56px;
-            line-height: 1;
+            line-height: 1.1;
             color: #FAFFFF;
             -webkit-text-stroke: 1.5px #000000;
             paint-order: fill stroke;
             text-shadow: 4px 4px 0 rgba(0, 0, 0, 0.2);
             pointer-events: none;
             user-select: none;
-            white-space: nowrap;
-            text-align: right;
+            white-space: normal;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            text-align: left;
+            flex-grow: 1;
         }
 
         /* Info Popup Backdrop (0.3x darker when visible) */
@@ -603,6 +567,13 @@
     <!-- Settings Modal Overlay -->
     <div id="settingsBackdrop" class="settings-backdrop">
         <div id="settingsPanel" class="settings-panel">
+            <!-- Top Left Close Button centered on GJ_square corner -->
+            <div id="closeSettingsWrap" class="close-btn-container">
+                <div id="closeSettingsBtn" class="btn">
+                    <img src="img/GJ_closeBtn_001.png" alt="Close">
+                </div>
+            </div>
+
             <div class="settings-title">Settings</div>
             <div id="cloakSettingRow" class="setting-row-cloak">
                 <div class="cloak-check-wrapper">
@@ -615,13 +586,6 @@
                 </div>
                 <span id="cloakLabel" class="cloak-label">Enable about:blank cloaking</span>
             </div>
-        </div>
-    </div>
-
-    <!-- Top Left Close Button on Screen -->
-    <div id="closeSettingsWrap" class="close-btn-container">
-        <div id="closeSettingsBtn" class="btn">
-            <img src="img/GJ_closeBtn_001.png" alt="Close">
         </div>
     </div>
 
@@ -691,27 +655,35 @@
             btnEl.classList.toggle('is-off', !aboutBlankCloakEnabled);
         }
 
-        // Dynamically size cloak label as large as possible while keeping its right edge at the center X line of the panel
+        // Dynamically scale cloak label and outline based strictly on the left-side invisible midline boundary
         function fitCloakLabelToMidline() {
             const rowEl = document.getElementById('cloakSettingRow');
-            const btnEl = document.getElementById('cloakToggleBtn');
             const labelEl = document.getElementById('cloakLabel');
-            if (!rowEl || !btnEl || !labelEl) return;
+            if (!rowEl || !labelEl) return;
 
             const rowRect = rowEl.getBoundingClientRect();
-            const btnRect = btnEl.getBoundingClientRect();
-            const gap = 12;
-            const maxLabelWidth = (rowRect.left + rowRect.width) - (btnRect.left + btnRect.width + gap);
+            const maxLabelWidth = (rowRect.width * 2) - 110;
 
             if (maxLabelWidth <= 0) return;
 
-            let size = 64;
-            const minSize = 10;
-            labelEl.style.fontSize = size + 'px';
+            let size = 56;
+            const minSize = 14;
+            const initialSize = 56;
+            const initialStroke = 1.5;
 
-            while (size > minSize && labelEl.getBoundingClientRect().width > maxLabelWidth) {
+            labelEl.style.fontSize = size + 'px';
+            labelEl.style.webkitTextStroke = initialStroke + 'px #000000';
+            labelEl.style.textShadow = '3.9px 3.9px 0 rgba(0, 0, 0, 0.2)';
+
+            while (size > minSize && (labelEl.scrollWidth > maxLabelWidth || labelEl.scrollHeight > 140)) {
                 size -= 1;
                 labelEl.style.fontSize = size + 'px';
+                const currentStroke = (initialStroke * (size / initialSize)).toFixed(2);
+                labelEl.style.webkitTextStroke = currentStroke + 'px #000000';
+                
+                // Shadow shifts by an absolute minimum amount upwards and leftwards
+                const shadowOffset = 4 - (0.02 * (initialSize - size));
+                labelEl.style.textShadow = `${shadowOffset}px ${shadowOffset}px 0 rgba(0, 0, 0, 0.2)`;
             }
         }
 
@@ -815,28 +787,22 @@
 
         const settingsBackdrop = document.getElementById('settingsBackdrop');
         const settingsPanel = document.getElementById('settingsPanel');
-        const closeSettingsWrap = document.getElementById('closeSettingsWrap');
 
         function openSettings() {
             settingsBackdrop.classList.add('active');
-            closeSettingsWrap.classList.add('active');
             void settingsBackdrop.offsetWidth;
             settingsBackdrop.classList.add('visible');
 
             settingsPanel.classList.remove('animate-open');
-            closeSettingsWrap.classList.remove('animate-open');
             void settingsPanel.offsetWidth;
             settingsPanel.classList.add('animate-open');
-            closeSettingsWrap.classList.add('animate-open');
             fitCloakLabelToMidline();
         }
 
         function closeSettings() {
             settingsBackdrop.classList.remove('visible');
             settingsPanel.classList.remove('animate-open');
-            closeSettingsWrap.classList.remove('animate-open');
             settingsBackdrop.classList.remove('active');
-            closeSettingsWrap.classList.remove('active');
         }
 
         /* Info Popup Modal */
