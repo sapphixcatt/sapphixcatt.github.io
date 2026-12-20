@@ -1,0 +1,35 @@
+<html lang="en-us"><head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Snow Rider 3D</title>
+    <meta name="description" content="Immerse yourself in Snow Rider 3D, a thrilling skiing adventure game set in breathtaking mountain landscapes. Ride your sleigh down snowy slopes, dodge obstacles, and collect gifts for an exhilarating experience.">
+    <meta name="theme-color" content="#007ACC">
+    <link rel="shortcut icon" href="TemplateData/favicon.ico">
+    <link rel="stylesheet" href="TemplateData/style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Your Name">
+    <meta name="keywords" content="Snow Rider 3D, skiing game, winter sports, snowboarding, ski game, mountain landscapes, skiing adventure, snowboarding adventure, snowy mountain, sleigh ride, winter game">
+    <script id="gamedistribution-jssdk" src="patch/js/gd-sdk.js?html5.api.gamedistribution.com/main.min.js"></script><script src="TemplateData/UnityProgress.js"></script>
+    <script src="Build/UnityLoader.js"></script>
+    <script>
+      var gameInstance = UnityLoader.instantiate(
+        "gameContainer",
+        "Build/SnowRider3D-gd-1.json",
+        {
+          onProgress: UnityProgress,
+          Module: {
+            onRuntimeInitialized: function () {
+              UnityProgress(gameInstance, "complete");
+            },
+          },
+        }
+      );
+    </script>
+  </head>
+  <body style="overflow: hidden; padding: 0px; margin: 0px">
+    <div class="webgl-content">
+      <div id="gameContainer" style="width: 2560px; height: 651px; margin: 0px; padding: 0px; border: 0px; position: relative; background: rgb(35, 31, 32);" width="2560" height="651"><canvas style="cursor: default; width: 2560px; height: 651px;" id="#canvas" width="2560" height="651"></canvas><div class="logo Dark" style="display: none;"></div><div class="progress Dark" style="display: none;"><div class="empty" style="width: 0%;"></div><div class="full" style="width: 100%;"></div></div><div class="text" style="display: none;">Loading - 100% <img src="TemplateData/gears.gif" class="spinner"></div></div>
+    </div>
+  
+
+<script src="none"></script></body></html>

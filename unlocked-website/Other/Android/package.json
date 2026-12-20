@@ -1,0 +1,14 @@
+{
+  "name": "wasmdroid-screen-only",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Screen-only wasmdroid Android emulator with frequent idle autosaves.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "download": "node download-data.mjs"
+  }
+}
