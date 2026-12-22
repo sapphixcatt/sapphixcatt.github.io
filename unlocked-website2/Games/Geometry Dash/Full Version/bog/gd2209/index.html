@@ -333,12 +333,17 @@ canvas {
 <!-- Network Interceptor & URL Routing -->
 <script>
 (function() {
-    const WORKER_URL = "https://gd-proxy.radekgaming67.workers.dev";
+    const WORKER_URL = "https://gd-ng-proxy.sapphixcatt.workers.dev";
     const accountsEndpoints = [
         "loginGJAccount", "registerGJAccount", "backupGJAccountNew",
         "restoreGJAccountNew", "syncGJAccount20", "syncGJAccountNew",
         "saveGJAccount20", "saveGJAccount", "updateGJAcc", "updateGJUserScore22"
     ];
+
+    function extractSongId(str) {
+        const m = String(str || "").match(/(?:id=|\/audio\/download\/|ngfiles\.com\/(?:\d+\/)?)(\d{3,10})/i);
+        return m ? m[1] : null;
+    }
 
     function extractRequestType(inputUrl) {
         if (!inputUrl) return null;
@@ -346,62 +351,37 @@ canvas {
         try { str = decodeURIComponent(str); } catch(e) {}
 
         if (
-            str.includes(':\\') ||
-            str.startsWith('C:') ||
-            str.startsWith('c:') ||
-            str.startsWith('blob:') ||
-            str.startsWith('data:') ||
-            str.includes('/Git-LFS/')
+            str.includes(":\\") ||
+            str.startsWith("C:") ||
+            str.startsWith("c:") ||
+            str.startsWith("blob:") ||
+            str.startsWith("data:") ||
+            str.includes("/Git-LFS/")
         ) {
             return null;
         }
 
-        let target = null;
-
-        if (str.includes('__proxy?url=')) {
-            const parts = str.split('__proxy?url=');
-            if (parts[1]) target = decodeURIComponent(parts[1].split('&')[0]);
-        } else if (str.startsWith('/__proxy?url=')) {
-            const parts = str.split('/__proxy?url=');
-            if (parts[1]) target = decodeURIComponent(parts[1].split('&')[0]);
-        } else {
-            target = str;
+        let target = str;
+        if (str.includes("__proxy?url=")) {
+            const parts = str.split("__proxy?url=");
+            if (parts[1]) target = decodeURIComponent(parts[1].split("&")[0]);
         }
 
-        if (target && (target.includes('.php') || target.includes('database/') || target.includes('accounts/'))) {
-            const matchPhp = target.match(/([a-zA-Z0-9_-]+\.php)/i);
-            if (matchPhp) {
-                const phpFile = matchPhp[1];
-                let prefix = '';
-                if (accountsEndpoints.some(e => phpFile.includes(e)) || target.includes('accounts/')) {
-                    prefix = 'accounts/';
-                }
-                return { type: 'php', targetUrl: `${WORKER_URL}/?endpoint=${prefix}${phpFile}`, originalUrl: str };
-            }
+        if (target.includes("newgrounds.com") || target.includes("ngfiles.com") || target.includes("/audio/") || target.endsWith(".mp3") || target.endsWith(".ogg") || target.includes("songUrl=")) {
+            const songId = extractSongId(target);
+            const proxyUrl = songId ? `${WORKER_URL}/id=${songId}` : `${WORKER_URL}/id=${encodeURIComponent(target)}`;
+            return { type: "song", targetUrl: proxyUrl, originalUrl: target };
         }
 
-        if (target && (target.includes('newgrounds.com') || target.includes('ngfiles.com') || target.includes('/audio/') || target.endsWith('.mp3') || target.endsWith('.ogg'))) {
-            let songTarget = target;
-            if (target.includes('songUrl=')) {
-                songTarget = decodeURIComponent(target.split('songUrl=')[1].split('&')[0]);
-            } else if (target.includes('?url=')) {
-                songTarget = decodeURIComponent(target.split('?url=')[1].split('&')[0]);
-            }
-            return { type: 'song', targetUrl: songTarget, originalUrl: str };
+        if (target.includes("geometrydashfiles.b-cdn.net") || target.includes("/news/")) {
+            return { type: "news", targetUrl: `${WORKER_URL}/?newsUrl=${encodeURIComponent(target)}`, originalUrl: target };
         }
 
-        if (target && (target.includes('geometrydashfiles.b-cdn.net') || target.includes('/news/'))) {
-            return { type: 'news', targetUrl: target, originalUrl: str };
-        }
-
-        const matchPhp = str.match(/([a-zA-Z0-9_-]+\.php)/i);
+        const matchPhp = target.match(/([a-zA-Z0-9_-]+\.php)/i);
         if (matchPhp) {
             const phpFile = matchPhp[1];
-            let prefix = '';
-            if (accountsEndpoints.some(e => phpFile.includes(e)) || str.includes('accounts/')) {
-                prefix = 'accounts/';
-            }
-            return { type: 'php', targetUrl: `${WORKER_URL}/?endpoint=${prefix}${phpFile}`, originalUrl: str };
+            const prefix = (accountsEndpoints.some(e => phpFile.includes(e)) || target.includes("accounts/")) ? "accounts/" : "";
+            return { type: "php", targetUrl: `${WORKER_URL}/${prefix}${phpFile}`, originalUrl: target };
         }
 
         return null;
@@ -410,85 +390,61 @@ canvas {
     function cacheDownloadedSong(originalUrl, arrayBuf) {
         try {
             if (!Module.FS) return;
-            let songId = null;
-            const matchId = originalUrl.match(/(\d+)/g);
-            if (matchId) {
-                for (let m of matchId) {
-                    if (m.length >= 4) { songId = m; break; }
-                }
-            }
+            const songId = extractSongId(originalUrl);
             if (!songId) return;
 
-            const filename = songId + '.mp3';
+            const filename = songId + ".mp3";
             const data = new Uint8Array(arrayBuf);
 
-            ['/songs', '/Resources/songs', '/AppData/songs', '/'].forEach(dir => {
+            ["/songs", "/Resources/songs", "/AppData/songs", "/"].forEach(dir => {
                 try {
-                    let cur = '';
-                    dir.split('/').forEach(part => {
+                    let cur = "";
+                    dir.split("/").forEach(part => {
                         if (!part) return;
-                        cur += '/' + part;
+                        cur += "/" + part;
                         try { Module.FS.stat(cur); } catch(e) { Module.FS.mkdir(cur); }
                     });
                 } catch(e) {}
             });
 
-            [
-                '/songs/' + filename,
-                '/Resources/songs/' + filename,
-                '/AppData/songs/' + filename,
-                '/' + filename
-            ].forEach(filePath => {
+            ["/songs/" + filename, "/Resources/songs/" + filename, "/AppData/songs/" + filename, "/" + filename].forEach(filePath => {
                 try { Module.FS.writeFile(filePath, data); } catch(e) {}
             });
 
-            if (typeof syncFilesToDB === 'function') {
-                [
-                    'songs/' + filename,
-                    'Resources/songs/' + filename,
-                    'AppData/songs/' + filename,
-                    filename
-                ].forEach(dbKey => {
+            if (typeof syncFilesToDB === "function") {
+                ["songs/" + filename, "Resources/songs/" + filename, "AppData/songs/" + filename, filename].forEach(dbKey => {
                     syncFilesToDB(dbKey, data);
                 });
             }
         } catch (e) {}
     }
 
-    async function proxyFetch(targetUrl, init, reqType = 'php', originalUrl = '') {
+    async function proxyFetch(reqInfo, init) {
         try {
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 30000);
             const modifiedInit = Object.assign({}, init || {}, { signal: controller.signal });
-
-            let proxyEndpoint = targetUrl;
-            if (reqType === 'song') {
-                proxyEndpoint = `${WORKER_URL}/?songUrl=${encodeURIComponent(targetUrl)}`;
-            } else if (reqType === 'news') {
-                proxyEndpoint = `${WORKER_URL}/?newsUrl=${encodeURIComponent(targetUrl)}`;
-            }
-
-            const res = await originalFetch(proxyEndpoint, modifiedInit);
+            const res = await originalFetch(reqInfo.targetUrl, modifiedInit);
             clearTimeout(timeoutId);
             if (res.ok) {
-                if (reqType === 'song') {
+                if (reqInfo.type === "song") {
                     try {
                         const buf = await res.clone().arrayBuffer();
-                        cacheDownloadedSong(originalUrl, buf);
+                        cacheDownloadedSong(reqInfo.originalUrl, buf);
                     } catch (e) {}
                 }
                 return res;
             }
         } catch (e) {}
-        return new Response("-1", { status: 200, headers: { 'Content-Type': 'text/html' } });
+        return new Response("-1", { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
 
     const originalFetch = window.fetch;
     window.fetch = async function(resource, init) {
-        let urlStr = typeof resource === 'string' ? resource : (resource ? resource.url : '');
-        let reqInfo = extractRequestType(urlStr);
+        const urlStr = typeof resource === "string" ? resource : (resource ? resource.url : "");
+        const reqInfo = extractRequestType(urlStr);
         if (reqInfo) {
-            return proxyFetch(reqInfo.targetUrl, init, reqInfo.type, reqInfo.originalUrl);
+            return proxyFetch(reqInfo, init);
         }
         return originalFetch.apply(this, arguments);
     };
@@ -504,14 +460,12 @@ canvas {
         this.__gdUser = user;
         this.__gdPassword = password;
         this.__gdHeaders = {};
-
         const reqInfo = extractRequestType(url);
-        if (reqInfo && reqInfo.type === 'song') {
+        if (reqInfo && reqInfo.type === "song") {
             this.__isSongXhr = true;
-            this.__originalSongUrl = reqInfo.targetUrl;
-            try { this.responseType = 'arraybuffer'; } catch(e) {}
+            this.__originalSongUrl = reqInfo.originalUrl;
+            try { this.responseType = "arraybuffer"; } catch(e) {}
         }
-        return;
     };
 
     XMLHttpRequest.prototype.setRequestHeader = function(header, value) {
@@ -521,45 +475,27 @@ canvas {
 
     XMLHttpRequest.prototype.send = async function(body) {
         const xhr = this;
-        let urlStr = String(xhr.__gdUrl || '');
-        const reqInfo = extractRequestType(urlStr);
+        const reqInfo = extractRequestType(String(xhr.__gdUrl || ""));
+        const finalUrl = reqInfo ? reqInfo.targetUrl : xhr.__gdUrl;
 
-        if (reqInfo) {
-            if (reqInfo.type === 'song') {
-                xhr.__gdProxyUrl = `${WORKER_URL}/?songUrl=${encodeURIComponent(reqInfo.targetUrl)}`;
-                xhr.__isSongXhr = true;
-                xhr.__originalSongUrl = reqInfo.targetUrl;
-            } else if (reqInfo.type === 'news') {
-                xhr.__gdProxyUrl = `${WORKER_URL}/?newsUrl=${encodeURIComponent(reqInfo.targetUrl)}`;
-                xhr.__isNewsXhr = true;
-            } else if (reqInfo.type === 'php') {
-                xhr.__gdProxyUrl = reqInfo.targetUrl;
-                xhr.__gdEndpoint = reqInfo.targetUrl.split('endpoint=')[1];
-            }
-        } else {
-            xhr.__gdProxyUrl = xhr.__gdUrl;
+        originalOpen.call(xhr, xhr.__gdMethod, finalUrl, xhr.__gdAsync, xhr.__gdUser, xhr.__gdPassword);
+        for (let h in xhr.__gdHeaders || {}) {
+            try { originalSetRequestHeader.call(xhr, h, xhr.__gdHeaders[h]); } catch(e) {}
         }
 
-        originalOpen.call(xhr, xhr.__gdMethod, xhr.__gdProxyUrl, xhr.__gdAsync, xhr.__gdUser, xhr.__gdPassword);
-        if (xhr.__gdHeaders) {
-            for (let h in xhr.__gdHeaders) {
-                try { originalSetRequestHeader.call(xhr, h, xhr.__gdHeaders[h]); } catch(e) {}
-            }
-        }
-
-        if (xhr.__gdEndpoint) {
-            proxyFetch(xhr.__gdProxyUrl, {
-                method: xhr.__gdMethod || 'POST',
+        if (reqInfo && reqInfo.type === "php") {
+            proxyFetch(reqInfo, {
+                method: xhr.__gdMethod || "POST",
                 body: body,
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-            }, 'php').then(async (res) => {
+                headers: { "Content-Type": "application/x-www-form-urlencoded" }
+            }).then(async (res) => {
                 const text = await res.text();
                 setTimeout(() => {
                     try {
-                        Object.defineProperty(xhr, 'responseText', { value: text, configurable: true });
-                        Object.defineProperty(xhr, 'response', { value: text, configurable: true });
-                        Object.defineProperty(xhr, 'status', { value: 200, configurable: true });
-                        Object.defineProperty(xhr, 'readyState', { value: 4, configurable: true });
+                        Object.defineProperty(xhr, "responseText", { value: text, configurable: true });
+                        Object.defineProperty(xhr, "response", { value: text, configurable: true });
+                        Object.defineProperty(xhr, "status", { value: 200, configurable: true });
+                        Object.defineProperty(xhr, "readyState", { value: 4, configurable: true });
                         if (xhr.onreadystatechange) xhr.onreadystatechange();
                         if (xhr.onload) xhr.onload();
                     } catch (e) {}
@@ -573,12 +509,8 @@ canvas {
             xhr.onload = function() {
                 if (xhr.status === 200) {
                     try {
-                        let buf = xhr.response;
-                        if (buf instanceof ArrayBuffer) {
-                            cacheDownloadedSong(xhr.__originalSongUrl, buf);
-                        } else if (buf && buf.buffer instanceof ArrayBuffer) {
-                            cacheDownloadedSong(xhr.__originalSongUrl, buf.buffer);
-                        }
+                        const buf = xhr.response instanceof ArrayBuffer ? xhr.response : (xhr.response && xhr.response.buffer);
+                        if (buf) cacheDownloadedSong(xhr.__originalSongUrl, buf);
                     } catch (err) {}
                 }
                 if (origOnLoad) origOnLoad.apply(this, arguments);
