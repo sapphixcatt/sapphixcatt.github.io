@@ -687,7 +687,7 @@
                 labelEl.style.fontSize = size + 'px';
                 const currentStroke = (initialStroke * (size / initialSize)).toFixed(2);
                 labelEl.style.webkitTextStroke = currentStroke + 'px #000000';
-                
+
                 // Shadow shifts by an absolute minimum amount upwards and leftwards
                 const shadowOffset = 4 - (0.02 * (initialSize - size));
                 labelEl.style.textShadow = `${shadowOffset}px ${shadowOffset}px 0 rgba(0, 0, 0, 0.2)`;
@@ -901,9 +901,38 @@
             closeSettings();
         });
 
+        function getCurrentPageUrl() {
+            const loc = window.location;
+            if (loc.href.endsWith('/index_2.html')) {
+                return loc.href.slice(0, -'index_2.html'.length);
+            }
+            return loc.href;
+        }
+
         setupGDButton('logoBtn', () => {
-            navigator.clipboard.writeText('https://s4pph1xc4tt.github.io/');
+            const currentUrl = getCurrentPageUrl();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(currentUrl).catch(() => {
+                    fallbackCopyText(currentUrl);
+                });
+            } else {
+                fallbackCopyText(currentUrl);
+            }
         });
+
+        function fallbackCopyText(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+            } catch (e) {}
+            document.body.removeChild(textarea);
+        }
 
         setupGDButton('cubeBtn', () => {
             window.open('https://gdbrowser.com/u/sapphixcatt', '_blank');
