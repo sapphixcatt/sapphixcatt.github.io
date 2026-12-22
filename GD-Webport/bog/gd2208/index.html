@@ -332,106 +332,52 @@ canvas {
 const GD_LFS_DIR = "/Git-LFS/gd";
 const PACKS_DIR_URL = `${GD_LFS_DIR}/packs`;
 const DATA_ASSET_URL = `${GD_LFS_DIR}/gd_web.data`;
-const WORKER_PROXY_URL = "https://gd-ng-proxy.sapphixcatt.workers.dev";
+const WORKER_PROXY_URL = "https://gdworker.jamesx768.workers.dev";
 
-const ACCOUNT_ENDPOINTS = [
-  "loginGJAccount", "registerGJAccount", "backupGJAccountNew",
-  "restoreGJAccountNew", "syncGJAccount20", "syncGJAccountNew",
-  "saveGJAccount20", "saveGJAccount", "updateGJAcc", "updateGJUserScore22"
-];
-
-function extractSongId(str) {
-  const m = String(str || "").match(/(?:id=|\/audio\/download\/|ngfiles\.com\/(?:\d+\/)?)(\d{3,10})/i);
-  return m ? m[1] : null;
-}
-
-function buildWorkerEndpointUrl(targetUrlObj) {
-  const rawFile = (targetUrlObj.pathname.split("/").pop() || "getGJLevels21.php").replace(/\.php$/i, "") + ".php";
-  const isAccount = ACCOUNT_ENDPOINTS.some(e => rawFile.includes(e)) || targetUrlObj.pathname.toLowerCase().includes("/accounts/");
-  const prefix = isAccount ? "accounts/" : "";
-  const query = targetUrlObj.search || "";
-  return `${WORKER_PROXY_URL}/${prefix}${rawFile}${query}`;
-}
-
-function isBoomlingsUrl(urlObj) {
-  const host = urlObj.hostname.toLowerCase();
-  return host === "boomlings.com" || host.endsWith(".boomlings.com");
-}
-
-function isSongUrl(urlObj) {
-  if (urlObj.searchParams.get("songUrl") || urlObj.searchParams.get("id")) return true;
-  const host = urlObj.hostname.toLowerCase();
-  const path = urlObj.pathname.toLowerCase();
-  return host.includes("ngfiles.com") || host.includes("newgrounds.com") || path.includes("/audio/") || /\.(mp3|ogg|wav)$/i.test(path);
-}
-
-function routeTargetUrl(targetStr) {
-  if (!targetStr) return targetStr;
-  let targetObj;
-  try {
-    targetObj = new URL(targetStr, window.location.href);
-  } catch (e) {
-    const sid = extractSongId(targetStr);
-    if (sid) return `${WORKER_PROXY_URL}/id=${sid}`;
-    return `${WORKER_PROXY_URL}/${String(targetStr).replace(/^\/+/, "")}`;
-  }
-
-  if (isSongUrl(targetObj)) {
-    const sid = extractSongId(targetObj.searchParams.get("songUrl") || targetObj.href);
-    if (sid) return `${WORKER_PROXY_URL}/id=${sid}`;
-    return `${WORKER_PROXY_URL}/id=${encodeURIComponent(targetObj.href)}`;
-  }
-
-  if (isBoomlingsUrl(targetObj) || targetObj.pathname.toLowerCase().endsWith(".php")) {
-    return buildWorkerEndpointUrl(targetObj);
-  }
-
-  return `${WORKER_PROXY_URL}/?newsUrl=${encodeURIComponent(targetObj.href)}`;
-}
-
-function forceProxyUrl(rawUrl) {
-  if (!rawUrl) return rawUrl;
-  const str = String(rawUrl);
+function extractFullProxyTarget(rawUrl) {
+  if (!rawUrl) return null;
+  let str = String(rawUrl).trim();
   if (
     str.startsWith("blob:") ||
     str.startsWith("data:") ||
     str.startsWith("filesystem:") ||
     str.startsWith("javascript:")
   ) {
-    return str;
+    return null;
   }
 
   let parsed;
   try {
     parsed = new URL(str, window.location.href);
   } catch (e) {
-    return str;
+    return /^https?:\/\//i.test(str) ? str : null;
   }
 
   const proxyOrigin = new URL(WORKER_PROXY_URL).origin;
-  if (parsed.origin === proxyOrigin) return str;
-  if (parsed.pathname.startsWith("/Git-LFS/")) return str;
+  if (parsed.origin === proxyOrigin) return null;
+  if (parsed.pathname.startsWith("/Git-LFS/")) return null;
 
   if (parsed.pathname === "/__proxy") {
     const innerUrl = parsed.searchParams.get("url") || parsed.searchParams.get("songUrl");
-    if (innerUrl) return routeTargetUrl(innerUrl);
-    return `${WORKER_PROXY_URL}/${parsed.search}`;
+    if (innerUrl) {
+      try {
+        return new URL(innerUrl, window.location.href).href;
+      } catch (e) {
+        return innerUrl;
+      }
+    }
+    return null;
   }
 
-  if (isSongUrl(parsed)) {
-    const sid = extractSongId(parsed.searchParams.get("songUrl") || parsed.href);
-    return sid ? `${WORKER_PROXY_URL}/id=${sid}` : `${WORKER_PROXY_URL}/id=${encodeURIComponent(parsed.href)}`;
-  }
+  if (parsed.origin === window.location.origin) return null;
+  if (/^https?:$/i.test(parsed.protocol)) return parsed.href;
+  return null;
+}
 
-  if (isBoomlingsUrl(parsed) || parsed.pathname.toLowerCase().endsWith(".php")) {
-    return buildWorkerEndpointUrl(parsed);
-  }
-
-  if (parsed.origin === window.location.origin) return str;
-  if (/^https?:$/i.test(parsed.protocol)) {
-    return `${WORKER_PROXY_URL}/?newsUrl=${encodeURIComponent(parsed.href)}`;
-  }
-  return str;
+function forceProxyUrl(rawUrl) {
+  const target = extractFullProxyTarget(rawUrl);
+  if (!target) return rawUrl;
+  return `${WORKER_PROXY_URL}/${target}`;
 }
 
 (function installOnlineProxyHooks() {
