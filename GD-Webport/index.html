@@ -38,19 +38,32 @@
 <body class="min-h-screen w-full m-0 p-0 flex items-center justify-center overflow-hidden">
 
   <!-- Main container centered on screen -->
-  <main class="flex items-center justify-center gap-8 sm:gap-12 md:gap-16 px-4">
-    
-    <!-- Left Button: Version 2.208 -->
-    <a href="gd2208/index.html" 
-       class="btn-sleek px-8 py-5 sm:px-12 sm:py-6 rounded-lg text-xl sm:text-2xl font-mono tracking-wider text-center select-none no-underline cursor-pointer">
-      2.208
-    </a>
+  <main class="flex flex-col items-center justify-center gap-12 px-4">
 
-    <!-- Right Button: Version 2.209 -->
-    <a href="gd2209/index.html" 
-       class="btn-sleek px-8 py-5 sm:px-12 sm:py-6 rounded-lg text-xl sm:text-2xl font-mono tracking-wider text-center select-none no-underline cursor-pointer">
-      2.209
-    </a>
+    <!-- Top: Bog's 2.208 and 2.209 centered together -->
+    <div class="flex flex-col items-center gap-3">
+      <span class="text-2xl sm:text-3xl font-mono tracking-widest text-white font-semibold">Bog</span>
+      <div class="flex items-center justify-center gap-8 sm:gap-12 md:gap-16">
+        <a href="bog/gd2208/" 
+           class="btn-sleek px-8 py-5 sm:px-12 sm:py-6 rounded-lg text-xl sm:text-2xl font-mono tracking-wider text-center select-none no-underline cursor-pointer">
+          2.208
+        </a>
+
+        <a href="bog/gd2209/" 
+           class="btn-sleek px-8 py-5 sm:px-12 sm:py-6 rounded-lg text-xl sm:text-2xl font-mono tracking-wider text-center select-none no-underline cursor-pointer">
+          2.209
+        </a>
+      </div>
+    </div>
+
+    <!-- Bottom: Ale7208 / 2.209 -->
+    <div class="flex flex-col items-center gap-3">
+      <span class="text-2xl sm:text-3xl font-mono tracking-widest text-white font-semibold">Ale7208</span>
+      <a href="ale7208/gd2209/" 
+         class="btn-sleek px-8 py-5 sm:px-12 sm:py-6 rounded-lg text-xl sm:text-2xl font-mono tracking-wider text-center select-none no-underline cursor-pointer">
+        2.209
+      </a>
+    </div>
 
   </main>
 
