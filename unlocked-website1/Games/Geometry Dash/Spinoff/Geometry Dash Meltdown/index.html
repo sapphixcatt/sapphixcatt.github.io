@@ -1,249 +1,215 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Geometry Dash Meltdown</title>
-  <link rel="icon" type="image/png" href="img/GDM.png">
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #000;
-    }
-
-    /* Custom Loading Screen Container */
-    #loadingScreen {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 10;
-    }
-
-    /* Fullscreen Background Image */
-    .fullscreen-bg {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      z-index: 1;
-    }
-
-    /* Centered Overlay Container */
-    .logo-container {
-      position: absolute;
-      top: 45%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .robtop-logo {
-      transform: scale(0.8);
-      height: auto;
-      margin-bottom: 4px;
-    }
-
-    .gj-logo {
-      transform: scale(0.8);
-      height: auto;
-    }
-
-    /* Loading Bar Wrapper */
-    .loading-bar-wrapper {
-      position: relative;
-      margin-top: 20px;
-      transform: scale(0.8);
-      display: inline-block;
-    }
-
-    .slider-groove {
-      display: block;
-      height: auto;
-      position: relative;
-      z-index: 2;
-    }
-
-    /* Inner Loading Fill */
-    .loading-fill {
-      position: absolute;
-      top: 0;
-      left: 0;
-      height: 100%;
-      z-index: 1;
-      object-fit: cover;
-      object-position: left; 
-      animation: fillProgress 2s linear forwards;
-    }
-
-    @keyframes fillProgress {
-      0% {
-        width: 0%;
-      }
-      100% {
-        width: 100%;
-      }
-    }
-
-    /* Random Text Image */
-    .random-text-img {
-      position: absolute;
-      bottom: calc((45vh - 120px) / 2);
-      left: 50%;
-      transform: translateX(-50%) scale(0.5);
-      z-index: 2;
-      height: auto;
-    }
-
-    /* Bottom Right Logos Stack */
-    .bottom-right-logos {
-      position: absolute;
-      bottom: 15px;
-      right: 15px;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .fmod-logo,
-    .cocos-logo {
-      height: auto;
-      transform: scale(0.8);
-    }
-
-    /* Unity Game Container */
-    #gameContainer {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background: #231f20;
-      z-index: 1;
-    }
-
-    #gameContainer canvas {
-      width: 100% !important;
-      height: 100% !important;
-      display: block;
-    }
-  </style>
+<meta name="gd-static" content="1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometry Dash Meltdown Swabbed</title>
+<style>
+html,body,canvas,#overlay{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
+canvas{display:block;touch-action:none;outline:none}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;color:white;font:16px system-ui}
+#overlay:empty::after{content:'';width:36px;height:36px;border:3px solid #343943;border-top-color:white;border-radius:50%;animation:spin .85s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
 </head>
 <body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="overlay"></div>
+<script src="threadless.js"></script>
+<script>
+'use strict';
+function gameRequest(path, options) {
+  return new Promise((resolve, reject) => {
+    const channel = new MessageChannel();
+    const port = channel.port1;
+    const stop = () => {
+      clearTimeout(timer);
+      port.close();
+      options.signal.removeEventListener('abort', stop);
+      reject(new Error('Online connection unavailable'));
+    };
+    const timer = setTimeout(stop, 1200);
+    options.signal.addEventListener('abort', stop, {once:true});
+    port.onmessage = event => {
+      clearTimeout(timer);
+      if (event.data === true) return;
+      options.signal.removeEventListener('abort', stop);
+      port.close();
+      if (typeof event.data !== 'string') reject(new Error('Game service unavailable'));
+      else resolve(new Response(event.data));
+    };
+    const body = new TextDecoder().decode(options.body);
+    window.postMessage({kind:'gd-request', path, body}, location.origin, [channel.port2]);
+  });
+}
 
-  <!-- Custom Loading Screen -->
-  <div id="loadingScreen">
-    <img class="fullscreen-bg" src="img/BG_Load.png" alt="Background">
+const $ = id => document.getElementById(id);
+let cfg;
+function failed() {
+  $('overlay').style.display = 'grid';
+  $('overlay').textContent = 'Unable to start the game. Please reload.';
+}
+async function fetchBytes(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw Error();
+  return new Uint8Array(await response.arrayBuffer());
+}
 
-    <div class="logo-container">
-      <img class="robtop-logo" src="img/RobTopLogoBig_001.png" alt="RobTop Logo">
-      <img class="gj-logo" src="img/GJ_logo_001.png" alt="Geometry Dash Logo">
-      
-      <div class="loading-bar-wrapper">
-        <img class="slider-groove" src="img/slidergroove-uhd.png" alt="Loading Bar Groove">
-        <img class="loading-fill" id="loadingFill" src="img/loadingBar-uhd.png" alt="Loading Bar Fill">
-      </div>
-    </div>
-
-    <img id="randomText" class="random-text-img" src="" alt="Loading Text">
-
-    <div class="bottom-right-logos">
-      <img class="fmod-logo" src="img/fmodLogo.png" alt="FMOD Logo">
-      <img class="cocos-logo" src="img/cocos2DxLogo.png" alt="Cocos2Dx Logo">
-    </div>
-  </div>
-
-  <!-- Unity Game Container -->
-  <div id="gameContainer">
-    <canvas id="#canvas" width="2560" height="918"></canvas>
-  </div>
-
-  <!-- Unity Callbacks -->
-  <script>
-    function UnityCallPlayJs() { console.log("unity call play game"); }
-    function UnityCallAgainJs() { console.log("unity call again"); }
-    function UnityCallChooseLevelJs() { console.log("unity call choose level"); }
-    function UnityCallCloseLeaderboardJs() { console.log("unity call close leaderboard"); }
-    function UnityCallChooseCharacterJs() { console.log("unity call choose character"); }
-    function UnityCallChooseColorJs() { console.log("unity call choose color"); }
-    function UnityCallEndgameJs() { console.log("unity call end game"); }
-    function UnityCallContinueJs() { console.log("unity call continue"); }
-    function UnityCallChangeModeJs() { console.log("unity call change mode"); }
-    function UnityCallPauseGameJs() { console.log("unity call pause game"); }
-    function UnityCallChangeLevelJs() { console.log("unity call change level"); }
-    function UnityCallLevelUpJs() { console.log("unity call level up"); }
-  </script>
-
-  <!-- Unity Loader -->
-  <script src="Build/UnityLoader.js"></script>
-
-  <script>
-    // Random loading text selector
-    const randomIndex = Math.floor(Math.random() * 68) + 1;
-    document.getElementById('randomText').src = `img/load-screen-text/text${randomIndex}.png`;
-
-    // Instantiate Unity Engine
-    var gameInstance = UnityLoader.instantiate("gameContainer", "Build/GeometryDashMeltDown_.json");
-
-    // Instant swap logic
-    const loadingFill = document.getElementById('loadingFill');
-    const loadingScreen = document.getElementById('loadingScreen');
-
-    loadingFill.addEventListener('animationend', function() {
-      setTimeout(function() {
-        loadingScreen.style.display = 'none';
-      }, 1000);
-    });
-
-    // Mobile Fullscreen Handler
-    var theElement = document.getElementById("gameContainer");
-    theElement.addEventListener("mouseup", tapOrClick, false);
-    theElement.addEventListener("touchend", tapOrClick, false);
-
-    function tapOrClick(event) {
-      fullScreenAPI();
-      return false;
+async function loadParts(key) {
+  const {length, files} = cfg.parts[key];
+  const result = new Uint8Array(length);
+  let next = 0;
+  async function read() {
+    while (next < files.length) {
+      const i = next++;
+      const bytes = await fetchBytes(files[i]);
+      const offset = i * cfg.partSize;
+      if (bytes.length !== Math.min(cfg.partSize, length - offset)) throw Error();
+      result.set(bytes, offset);
     }
-    
-    function fullScreenAPI(){
-      var ua = navigator.userAgent.toLowerCase();
-      var isAndroid = ua.indexOf("android") > -1;
-      if(isAndroid) {
-        GoFullScreen(document.documentElement);
+  }
+  await Promise.all([read(), read(), read()]);
+  return result;
+}
+async function start() {
+  cfg = await (await fetch('game.json')).json();
+  document.title = cfg.title;
+  if (!crossOriginIsolated && !window.threadless) return failed();
+  window.Module = window.Module || {};
+  try { Module.androidAudio = {ctx: new AudioContext({sampleRate: 48000, latencyHint: 'interactive'})}; } catch (e) {}
+  if (cfg.autoStart && Module.androidAudio) {
+    const unlock = () => Module.androidAudio.ctx.resume();
+    for (const event of ['pointerdown', 'keydown', 'touchend'])
+      window.addEventListener(event, unlock, {once: true, capture: true});
+  }
+  const canvas = $('canvas');
+  const dpr = Math.min(window.devicePixelRatio || 1, cfg.maxDpr || 2);
+  let w = Math.round(window.innerWidth * dpr), h = Math.round(window.innerHeight * dpr);
+  const maxW = cfg.maxWidth || 2560;
+  if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+  const save = '/data/data/' + cfg.package + '/files';
+  const apkPath = '/data/app/' + cfg.package + '/base.apk';
+  let image = null, apk = null;
+  try {
+    [image, apk, Module.gameCode] = await Promise.all([fetchBytes('image.bin'), loadParts('assets'), loadParts('code')]);
+    if (cfg.creditOffset && cfg.portCredit) {
+      const offset = cfg.creditOffset;
+      const cases = image.subarray(cfg.tipTable, cfg.tipTable + 5);
+      const credit = new TextEncoder().encode(cfg.portCredit + '\0');
+      if (cases.join() === '0,9,6,3,12' && credit.length <= 43 &&
+          new TextDecoder().decode(image.subarray(offset, offset + 12)) === 'Listen to th') {
+        cases.fill(0);
+        image.set(credit, offset);
+        image.set(credit, offset + 48);
       }
     }
 
-    function GoFullScreen(element) {
-      if (!document.fullscreenElement && !document.mozFullScreenElement && !document.webkitFullscreenElement && !document.msFullscreenElement) {
-        if(element.requestFullscreen && document.fullscreenEnabled){
-          element.requestFullscreen();
-        } else if(element.mozRequestFullScreen){
-          element.mozRequestFullScreen();
-        } else if(element.webkitRequestFullscreen){
-          element.webkitRequestFullscreen();
-        } else if(element.msRequestFullscreen){
-          element.msRequestFullscreen();
-        }
-      }
-    }
-  </script>
+  } catch (e) { failed(); return; }
+  Object.assign(Module, {
+    canvas,
+    print() {},
+    printErr() {},
+    onFatal: failed,
+    onAbort: failed,
+    onStarted: () => { $('overlay').style.display = 'none'; canvas.focus(); },
+    preRun: [() => {
+      if (window.threadless) Module.audioOpen = (ring, frames, rd, wr) => {
+        const audio = Module.androidAudio;
+        audio.node?.disconnect();
+        if (!ring) return;
+        const node = audio.node = audio.ctx.createScriptProcessor(2048, 0, 2);
+        node.onaudioprocess = ({outputBuffer}) => {
+          const samples = Module.HEAPF32;
+          const counters = new Uint32Array(samples.buffer);
+          let read = Atomics.load(counters, rd >>> 2);
+          const written = Atomics.load(counters, wr >>> 2);
+          if (((written - read) >>> 0) > frames) read = (written - 2048) >>> 0;
+          const left = outputBuffer.getChannelData(0), right = outputBuffer.getChannelData(1);
+          for (let i = 0; i < left.length && read !== written; i++, read = (read + 1) >>> 0) {
+            const j = (ring >>> 2) + 2 * (read & (frames - 1));
+            left[i] = samples[j];
+            right[i] = samples[j + 1];
+          }
+          Atomics.store(counters, rd >>> 2, read);
+        };
+        node.connect(audio.ctx.destination);
+      };
+      const FS = Module.FS;
+      for (const d of ['/data', '/data/app', '/data/app/' + cfg.package, '/data/data', '/data/data/' + cfg.package, save,
+                       '/sdcard', '/sdcard/Android', '/sdcard/Android/data', '/sdcard/Android/data/' + cfg.package])
+        try { FS.mkdir(d); } catch (e) {}
+      FS.mount(Module.IDBFS, {}, save);
+      FS.writeFile(apkPath, apk, {canOwn: true});
+      apk = null;
+      Module.addRunDependency('saves');
+      FS.syncfs(true, (err) => { Module.removeRunDependency('saves'); });
+      const env = Module.ENV;
+      env.GD_PORT_APK = apkPath;
+      env.GD_PORT_PACKAGE = cfg.package;
+      if (window.threadless) env.GD_PORT_THREADLESS = '1';
+      env.GD_PORT_WIDTH = String(w);
+      env.GD_PORT_HEIGHT = String(h);
+      env.GD_PORT_FPS = String(cfg.fps || 60);
+    }],
+    onRuntimeInitialized: () => {
+      Module.HEAPU8.set(image, cfg.imageBase);
+      image = null;
+      setInterval(() => { if (!Module.syncing) { Module.syncing = true; Module.FS.syncfs(false, () => { Module.syncing = false; }); } }, 4000);
+      if (window.threadless) window.threadless.start().catch(e => Module.onFatal(String(e)));
+      else Module.callMain([]);
+    },
+  });
+  const s = document.createElement('script');
+  s.src = cfg.script;
+  s.onerror = failed;
+  document.body.appendChild(s);
+  installInput(canvas);
+}
+start().catch(failed);
 
+function installInput(canvas) {
+  const scale = (e) => [e.offsetX * canvas.width / canvas.clientWidth, e.offsetY * canvas.height / canvas.clientHeight];
+  const ids = new Map();
+  let next = 0;
+  const idOf = (p) => { if (!ids.has(p)) ids.set(p, next++ % 10); return ids.get(p); };
+  const send = (k, id, x, y) => Module._and_input && Module._and_input(k, id, x, y);
+  canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); const [x, y] = scale(e); send(0, idOf(e.pointerId), x, y); e.preventDefault(); });
+  canvas.addEventListener('pointermove', (e) => { if (!ids.has(e.pointerId)) return; const [x, y] = scale(e); send(1, ids.get(e.pointerId), x, y); });
+  const up = (e) => { if (!ids.has(e.pointerId)) return; const [x, y] = scale(e); send(2, ids.get(e.pointerId), x, y); ids.delete(e.pointerId); if (!ids.size) next = 0; };
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const tap = new Set(cfg.tapKeys || ['Space', 'ArrowUp', 'KeyW']);
+  const held = new Set();
+  window.addEventListener('keydown', (e) => {
+    if (Module.editing && !e.ctrlKey && !e.altKey && !e.metaKey && e.code !== 'Escape') {
+      if (e.key === 'Backspace') send(6, 0, 0, 0);
+      else if (e.key === 'Enter') send(5, 10, 0, 0);
+      else if (/^[ -~]$/.test(e.key)) send(5, e.key.charCodeAt(0), 0, 0);
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (e.code === 'Escape') { send(3, 4, 0, 0); e.preventDefault(); return; }
+    if (e.code === 'F11') return;
+    if (tap.has(e.code)) {
+      e.preventDefault();
+      if (e.repeat || held.has(e.code)) return;
+      held.add(e.code);
+      const [fx, fy] = cfg.tapAt || [0.5, 0.6];
+      send(0, 11 + [...tap].indexOf(e.code), canvas.width * fx, canvas.height * fy);
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (!held.has(e.code)) return;
+    held.delete(e.code);
+    const [fx, fy] = cfg.tapAt || [0.5, 0.6];
+    send(2, 11 + [...tap].indexOf(e.code), canvas.width * fx, canvas.height * fy);
+  });
+  document.addEventListener('visibilitychange', () => Module._and_pause && Module._and_pause(document.hidden ? 1 : 0));
+}
+</script>
 </body>
 </html>
