@@ -212,6 +212,14 @@ canvas {
   font-size: 12px;
   color: #b8b8c6;
   margin-top: 2px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gd-tp-sub-ldr {
+  font-size: 11px;
+  color: #93c5fd;
+  margin-top: 2px;
 }
 .gd-tp-handle {
   width: 30px;
@@ -270,6 +278,92 @@ canvas {
   background: #5c3a1f;
   border-color: #d99b43;
 }
+#gd-jb-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  background: rgba(0, 0, 0, 0.8);
+  align-items: center;
+  justify-content: center;
+  font-family: monospace;
+  color: #fff;
+}
+#gd-jb-modal.open { display: flex; }
+.gd-jb-panel {
+  width: min(92vw, 560px);
+  max-height: 86vh;
+  overflow-y: auto;
+  background: #141418;
+  border: 1px solid #3c4b64;
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gd-jb-drop {
+  border: 2px dashed #3b82f6;
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  background: #111827;
+  cursor: pointer;
+}
+.gd-jb-drop.dragover { background: #1d3557; border-color: #93c5fd; }
+.gd-jb-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.gd-jb-mode-btn {
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid #3f3f4e;
+  background: #1d1d26;
+  color: #cbd5e1;
+  font-family: monospace;
+  cursor: pointer;
+}
+.gd-jb-mode-btn.active {
+  background: #1e3a5f;
+  border-color: #60a5fa;
+  color: #fff;
+}
+.gd-jb-select, .gd-jb-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid #444;
+  background: #0d0d10;
+  color: #fff;
+  font-family: monospace;
+}
+.gd-jb-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.gd-jb-btn {
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid #555;
+  background: #25252e;
+  color: #fff;
+  font-family: monospace;
+  cursor: pointer;
+}
+.gd-jb-btn.submit {
+  background: #1d4ed8;
+  border-color: #60a5fa;
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.gd-jb-btn.submit.ready {
+  opacity: 1;
+  cursor: pointer;
+}
 </style>
 </head>
 
@@ -289,7 +383,7 @@ canvas {
       <button type="button" id="gd-tab-favs" class="gd-tp-tab">Favorites</button>
       <button type="button" id="gd-tab-order" class="gd-tp-tab">Texture Order</button>
     </div>
-    <input type="text" id="gd-tp-search" class="gd-tp-search" placeholder="Type anywhere to search by name, author, or version...">
+    <input type="text" id="gd-tp-search" class="gd-tp-search" placeholder="Search by name, author, or textureldr...">
     <div id="gd-tp-status" style="font-size: 12px; color: #9ca3af;">Loading packs from /Git-LFS/gd/packs/...</div>
     <div id="gd-tp-list" class="gd-tp-list"></div>
     <div class="gd-tp-footer">
@@ -302,26 +396,65 @@ canvas {
   </div>
 </div>
 
+<div id="gd-jb-modal" role="dialog" aria-label="Jukebox NONG">
+  <div class="gd-jb-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="color:#60a5fa;font-size:15px;">Jukebox (NONG)</strong>
+      <button type="button" id="gd-jb-close" class="gd-jb-btn">Close</button>
+    </div>
+    <div id="gd-jb-drop" class="gd-jb-drop">
+      Drag &amp; drop a NONG audio file here, or pick one (.mp3, .ogg, .wav, etc.)
+      <div id="gd-jb-file-name" style="margin-top:6px;color:#93c5fd;font-size:12px;">No file selected</div>
+    </div>
+    <input type="file" id="gd-jb-file" accept="audio/*,.mp3,.ogg,.wav,.flac,.m4a" style="display:none;">
+    <div id="gd-jb-target-box" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="gd-jb-modes">
+        <button type="button" id="gd-jb-mode-main" class="gd-jb-mode-btn">Main Levels</button>
+        <button type="button" id="gd-jb-mode-ng" class="gd-jb-mode-btn active">NG Songs</button>
+      </div>
+      <div id="gd-jb-main-pane" style="display:none;">
+        <select id="gd-jb-main-select" class="gd-jb-select"></select>
+        <div id="gd-jb-spinoff-url" style="margin-top:6px;font-size:11px;color:#9ca3af;"></div>
+      </div>
+      <div id="gd-jb-ng-pane">
+        <input type="text" id="gd-jb-ng-input" class="gd-jb-input" placeholder="NG Song ID (e.g. 10007220)">
+      </div>
+      <div class="gd-jb-actions">
+        <button type="button" id="gd-jb-cancel" class="gd-jb-btn">Cancel</button>
+        <button type="button" id="gd-jb-submit" class="gd-jb-btn submit" disabled>Submit Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="gd-menu-container" style="position: fixed; bottom: 15px; right: 15px; z-index: 99999; font-family: monospace;">
   <button id="gd-menu-btn" style="background: rgba(30, 30, 30, 0.85); color: #fff; border: 1px solid #555; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.5);">...</button>
   <div id="gd-menu-popup" style="display: none; position: absolute; bottom: 45px; right: 0; background: rgba(20, 20, 20, 0.95); border: 1px solid #444; border-radius: 8px; padding: 6px; width: 310px; box-shadow: 0 6px 16px rgba(0,0,0,0.6);">
-    <div id="gd-btn-save" style="padding: 10px 12px; color: #fff; cursor: pointer; border-radius: 4px; font-size: 13px;">Save Progress</div>
-    <div id="gd-btn-download" style="padding: 10px 12px; color: #fff; cursor: pointer; border-radius: 4px; font-size: 13px;">Download Game Progress & Local Levels</div>
-    <div id="gd-btn-import" style="padding: 10px 12px; color: #fff; cursor: pointer; border-radius: 4px; font-size: 13px;">Import CCGameManager.dat/CCLocalLevels.dat</div>
-    <div id="gd-btn-open-packs" style="padding: 10px 12px; color: #6ee7b7; cursor: pointer; border-radius: 4px; font-size: 13px;">Texture Packs</div>
-    <div id="gd-btn-import-tp" style="padding: 10px 12px; color: #fff; cursor: pointer; border-radius: 4px; font-size: 13px;">Import Texturepack (zip)</div>
-    <div id="gd-btn-revert-tp" style="padding: 10px 12px; color: #ffd166; cursor: pointer; border-radius: 4px; font-size: 13px;">Revert Textures (If Changed)</div>
+    <div id="gd-btn-save" style="padding: 10px 12px; color: #fff; cursor: pointer; border-radius: 4px; font-size: 13px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Save Progress</div>
+    <div id="gd-btn-download" style="padding: 10px 12px; color: #fff; cursor: pointer; border-radius: 4px; font-size: 13px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Download Game Progress & Local Levels</div>
+    <div id="gd-btn-import" style="padding: 10px 12px; color: #fff; cursor: pointer; border-radius: 4px; font-size: 13px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Import CCGameManager.dat/CCLocalLevels.dat</div>
+    <div id="gd-btn-import-tp" style="padding: 10px 12px; color: #fff; cursor: pointer; border-radius: 4px; font-size: 13px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Import Texturepack (zip)</div>
+    <div id="gd-btn-jukebox" style="padding: 10px 12px; color: #60a5fa; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Jukebox (NONG)</div>
+    <div id="gd-btn-open-packs" style="padding: 10px 12px; color: #6ee7b7; cursor: pointer; border-radius: 4px; font-size: 13px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Texture Packs</div>
+    <div id="gd-btn-revert-tp" style="padding: 10px 12px; color: #ffd166; cursor: pointer; border-radius: 4px; font-size: 13px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Revert Textures (If Changed)</div>
     <div style="height: 1px; background: #333; margin: 4px 0;"></div>
-    <div id="gd-btn-clear" style="padding: 10px 12px; color: #ff6b6b; cursor: pointer; border-radius: 4px; font-size: 13px;">Clear Data</div>
+    <div id="gd-btn-clear" style="padding: 10px 12px; color: #ff6b6b; cursor: pointer; border-radius: 4px; font-size: 13px;" onmouseover="this.style.background='#3a1c1c'" onmouseout="this.style.background='transparent'">Clear Data</div>
   </div>
 </div>
 <input type="file" id="gd-file-input" multiple accept=".dat" style="display: none;">
 <input type="file" id="gd-tp-input" accept=".zip,application/zip" style="display: none;">
 
-<!-- Real GZIP Payload Counter + Network Interceptor -->
 <script>
 (function() {
     const WORKER_URL = "https://gdworker.jamesx768.workers.dev";
+    const SPINOFF_BASE_URL = "/Git-LFS/gd-spinoffs/";
+    const SPINOFF_FILES = new Set([
+        "explorers.mp3", "the7seas.mp3", "vikingarena.mp3", "airbornerobots.mp3",
+        "payload.mp3", "beastmode.mp3", "machina.mp3", "years.mp3",
+        "electrofrontlines.mp3", "spacepirates.mp3", "striker.mp3", "embers.mp3",
+        "round1.mp3", "monsterdamceoff.mp3", "monsterdanceoff.mp3", "pressstart.mp3",
+        "knockemout.mp3", "powertrip.mp3"
+    ]);
     const GZ_TOTAL_DEFAULT = 79;
     const seenGzRequests = new Set();
     let gzLoadedCount = 0;
@@ -353,38 +486,35 @@ canvas {
     }
 
     window.GDGzCounter = {
-        setTotal(n) {
-            if (typeof n === 'number' && n > 0) {
-                gzTotalCount = n;
-                updateGzText();
-            }
-        },
-        reset() {
-            seenGzRequests.clear();
-            gzLoadedCount = 0;
-            updateGzText();
-        }
+        setTotal(n) { if (typeof n === 'number' && n > 0) { gzTotalCount = n; updateGzText(); } },
+        reset() { seenGzRequests.clear(); gzLoadedCount = 0; updateGzText(); }
     };
+
+    function resolveSpinoffOverride(rawUrl) {
+        if (!rawUrl) return null;
+        let str = String(rawUrl).trim();
+        try { str = decodeURIComponent(str); } catch (e) {}
+        if (str.includes("__proxy?url=")) {
+            const parts = str.split("__proxy?url=");
+            if (parts[1]) { try { str = decodeURIComponent(parts[1].split("&")[0]); } catch (e) {} }
+        }
+        const clean = str.split("?")[0].split("#")[0];
+        const base = clean.split("/").pop().toLowerCase();
+        if (SPINOFF_FILES.has(base) && (clean.includes("gd2209") || clean.includes("ale7208") || clean.includes("gd-spinoffs") || !clean.includes("://"))) {
+            return `${SPINOFF_BASE_URL}${clean.split("/").pop()}`;
+        }
+        return null;
+    }
 
     function isExcludedLocalAsset(rawStr) {
         const lower = String(rawStr || "").toLowerCase().split("?")[0].split("#")[0];
         if (!lower) return true;
-        if (
-            lower.includes("gd_web.data") ||
-            lower.includes("gd_web.wasm") ||
-            lower.includes("gd_web.js") ||
-            lower.includes("gd_scramjet.js") ||
-            lower.includes("gd_assets.json") ||
-            lower.includes("gd_assets.js") ||
-            /(?:^|\/)payload\//.test(lower) ||
-            lower.includes("/git-lfs/") ||
-            lower.includes("/packs/") ||
-            /(?:^|\/)ref\//.test(lower) ||
-            /\.(?:wasm|data|dat|png|jpe?g|webp|ico)(?:$|\?)/.test(lower)
-        ) {
-            return true;
-        }
-        return false;
+        return (
+            lower.includes("gd_web.data") || lower.includes("gd_web.wasm") || lower.includes("gd_web.js") ||
+            lower.includes("gd_scramjet.js") || lower.includes("gd_assets.json") || lower.includes("gd_assets.js") ||
+            /(?:^|\/)payload\//.test(lower) || lower.includes("/git-lfs/") || lower.includes("/packs/") ||
+            /(?:^|\/)ref\//.test(lower) || /\.(?:wasm|data|dat|png|jpe?g|webp|ico)(?:$|\?)/.test(lower)
+        );
     }
 
     function extractSongId(str) {
@@ -394,6 +524,7 @@ canvas {
 
     function resolveFullUrl(inputUrl) {
         if (!inputUrl) return null;
+        if (resolveSpinoffOverride(inputUrl)) return null;
         let str = String(inputUrl).trim();
         if (isExcludedLocalAsset(str)) return null;
         try { str = decodeURIComponent(str); } catch (e) {}
@@ -407,61 +538,40 @@ canvas {
         if (/^https?:\/\//i.test(str)) return str;
         if (/^(?:www\.)?boomlings\.com\//i.test(str)) return "https://" + str;
         const isSong = str.includes("newgrounds.com") || str.includes("ngfiles.com") || str.includes("/audio/") || str.endsWith(".mp3") || str.endsWith(".ogg") || str.includes("songUrl=");
-        if (isSong) {
-            const songId = extractSongId(str);
-            return songId ? `https://audio.ngfiles.com/${songId}.mp3` : null;
-        }
+        if (isSong) { const songId = extractSongId(str); return songId ? `https://audio.ngfiles.com/${songId}.mp3` : null; }
         if (str.includes("geometrydashfiles.b-cdn.net") || str.includes("/news/")) return `https://${str.replace(/^\/+/, "")}`;
         const cleaned = str.replace(/^\/+/, "");
         if (/^[a-zA-Z0-9._-]+\.(?:php|json|xml|txt)(?:\?.*)?$/i.test(cleaned)) return `https://www.boomlings.com/${cleaned}`;
         return null;
     }
 
-    function isSongUrl(fullUrl) {
-        return /(?:newgrounds\.com|ngfiles\.com|\/audio\/|\.(?:mp3|ogg)(?:\?|$))/i.test(fullUrl);
-    }
+    function isSongUrl(fullUrl) { return /(?:newgrounds\.com|ngfiles\.com|\/audio\/|\.(?:mp3|ogg)(?:\?|$))/i.test(fullUrl); }
 
     function cacheDownloadedSong(originalUrl, arrayBuf) {
         try {
             if (typeof Module === "undefined" || !Module.FS) return;
             const songId = extractSongId(originalUrl);
             if (!songId) return;
-            const filename = songId + ".mp3";
-            const data = new Uint8Array(arrayBuf);
+            const filename = songId + ".mp3", data = new Uint8Array(arrayBuf);
             ["/songs", "/Resources/songs", "/AppData/songs", "/"].forEach(dir => {
                 try {
                     let cur = "";
-                    dir.split("/").forEach(part => {
-                        if (!part) return;
-                        cur += "/" + part;
-                        try { Module.FS.stat(cur); } catch (e) { Module.FS.mkdir(cur); }
-                    });
+                    dir.split("/").forEach(part => { if (!part) return; cur += "/" + part; try { Module.FS.stat(cur); } catch (e) { Module.FS.mkdir(cur); } });
                 } catch (e) {}
             });
-            ["/songs/" + filename, "/Resources/songs/" + filename, "/AppData/songs/" + filename, "/" + filename].forEach(filePath => {
-                try { Module.FS.writeFile(filePath, data); } catch (e) {}
-            });
-            if (typeof syncFilesToDB === "function") {
-                ["songs/" + filename, "Resources/songs/" + filename, "AppData/songs/" + filename, filename].forEach(dbKey => syncFilesToDB(dbKey, data));
-            }
+            ["/songs/" + filename, "/Resources/songs/" + filename, "/AppData/songs/" + filename, "/" + filename].forEach(p => { try { Module.FS.writeFile(p, data); } catch (e) {} });
+            if (typeof syncFilesToDB === "function") ["songs/" + filename, "Resources/songs/" + filename, "AppData/songs/" + filename, filename].forEach(k => syncFilesToDB(k, data));
         } catch (e) {}
     }
 
     async function proxyFetch(fullUrl, init) {
-        const targetUrl = `${WORKER_URL}/${fullUrl}`;
-        const isSong = isSongUrl(fullUrl);
+        const targetUrl = `${WORKER_URL}/${fullUrl}`, isSong = isSongUrl(fullUrl);
         try {
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 30000);
-            const modifiedInit = Object.assign({}, init || {}, { signal: controller.signal });
-            const res = await originalFetch(targetUrl, modifiedInit);
+            const res = await originalFetch(targetUrl, Object.assign({}, init || {}, { signal: controller.signal }));
             clearTimeout(timeoutId);
-            if (res.ok) {
-                if (isSong) {
-                    try { cacheDownloadedSong(fullUrl, await res.clone().arrayBuffer()); } catch (e) {}
-                }
-                return res;
-            }
+            if (res.ok) { if (isSong) { try { cacheDownloadedSong(fullUrl, await res.clone().arrayBuffer()); } catch (e) {} } return res; }
         } catch (e) {}
         return new Response("-1", { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
@@ -470,14 +580,16 @@ canvas {
     let fetchSeq = 0;
     window.fetch = async function(resource, init) {
         const urlStr = typeof resource === "string" ? resource : (resource ? resource.url : "");
+        const spinoffUrl = resolveSpinoffOverride(urlStr);
+        if (spinoffUrl) {
+            return originalFetch.call(this, spinoffUrl, init);
+        }
         const fullUrl = resolveFullUrl(urlStr);
         if (fullUrl) return proxyFetch(fullUrl, init);
-
         const seq = ++fetchSeq;
         const res = await originalFetch.apply(this, arguments);
         if (res && res.ok && isGzPayloadRequest(urlStr, res.headers)) {
-            const clone = res.clone();
-            clone.arrayBuffer().then(() => markGzLoaded(urlStr, 'f' + seq)).catch(() => markGzLoaded(urlStr, 'f' + seq));
+            res.clone().arrayBuffer().then(() => markGzLoaded(urlStr, 'f' + seq)).catch(() => markGzLoaded(urlStr, 'f' + seq));
         }
         return res;
     };
@@ -488,51 +600,24 @@ canvas {
     let xhrSeq = 0;
 
     XMLHttpRequest.prototype.open = function(method, url, async, user, password) {
-        this.__gdMethod = method;
-        this.__gdUrl = url;
-        this.__gdAsync = async;
-        this.__gdUser = user;
-        this.__gdPassword = password;
-        this.__gdHeaders = {};
-        this.__gdSeq = ++xhrSeq;
-        const fullUrl = resolveFullUrl(url);
-        if (fullUrl && isSongUrl(fullUrl)) {
-            this.__isSongXhr = true;
-            this.__originalSongUrl = fullUrl;
-            try { this.responseType = "arraybuffer"; } catch (e) {}
-        }
+        const spinoffUrl = resolveSpinoffOverride(url);
+        const resolvedUrl = spinoffUrl || url;
+        this.__gdMethod = method; this.__gdUrl = resolvedUrl; this.__gdAsync = async; this.__gdUser = user; this.__gdPassword = password;
+        this.__gdHeaders = {}; this.__gdSeq = ++xhrSeq;
+        const fullUrl = resolveFullUrl(resolvedUrl);
+        if (fullUrl && isSongUrl(fullUrl)) { this.__isSongXhr = true; this.__originalSongUrl = fullUrl; try { this.responseType = "arraybuffer"; } catch (e) {} }
     };
-
-    XMLHttpRequest.prototype.setRequestHeader = function(header, value) {
-        if (!this.__gdHeaders) this.__gdHeaders = {};
-        this.__gdHeaders[header] = value;
-    };
-
+    XMLHttpRequest.prototype.setRequestHeader = function(header, value) { if (!this.__gdHeaders) this.__gdHeaders = {}; this.__gdHeaders[header] = value; };
     XMLHttpRequest.prototype.send = async function(body) {
-        const xhr = this;
-        const rawUrl = String(xhr.__gdUrl || "");
-        const fullUrl = resolveFullUrl(rawUrl);
+        const xhr = this, rawUrl = String(xhr.__gdUrl || ""), fullUrl = resolveFullUrl(rawUrl);
         const finalUrl = fullUrl ? `${WORKER_URL}/${fullUrl}` : xhr.__gdUrl;
-
         if (!fullUrl && isGzPayloadRequest(rawUrl, null)) {
-            xhr.addEventListener('load', function() {
-                if (xhr.status >= 200 && xhr.status < 300) {
-                    markGzLoaded(rawUrl, 'x' + xhr.__gdSeq);
-                }
-            });
+            xhr.addEventListener('load', () => { if (xhr.status >= 200 && xhr.status < 300) markGzLoaded(rawUrl, 'x' + xhr.__gdSeq); });
         }
-
         originalOpen.call(xhr, xhr.__gdMethod, finalUrl, xhr.__gdAsync, xhr.__gdUser, xhr.__gdPassword);
-        for (let h in xhr.__gdHeaders || {}) {
-            try { originalSetRequestHeader.call(xhr, h, xhr.__gdHeaders[h]); } catch (e) {}
-        }
-
+        for (let h in xhr.__gdHeaders || {}) { try { originalSetRequestHeader.call(xhr, h, xhr.__gdHeaders[h]); } catch (e) {} }
         if (fullUrl && !xhr.__isSongXhr) {
-            proxyFetch(fullUrl, {
-                method: xhr.__gdMethod || "POST",
-                body: body,
-                headers: { "Content-Type": "application/x-www-form-urlencoded" }
-            }).then(async (res) => {
+            proxyFetch(fullUrl, { method: xhr.__gdMethod || "POST", body, headers: { "Content-Type": "application/x-www-form-urlencoded" } }).then(async (res) => {
                 const text = await res.text();
                 setTimeout(() => {
                     try {
@@ -547,69 +632,64 @@ canvas {
             });
             return;
         }
-
         if (xhr.__isSongXhr) {
             const origOnLoad = xhr.onload;
             xhr.onload = function() {
                 if (xhr.status === 200) {
-                    try {
-                        const buf = xhr.response instanceof ArrayBuffer ? xhr.response : (xhr.response && xhr.response.buffer);
-                        if (buf) cacheDownloadedSong(xhr.__originalSongUrl, buf);
-                    } catch (err) {}
+                    try { const buf = xhr.response instanceof ArrayBuffer ? xhr.response : (xhr.response && xhr.response.buffer); if (buf) cacheDownloadedSong(xhr.__originalSongUrl, buf); } catch (err) {}
                 }
                 if (origOnLoad) origOnLoad.apply(this, arguments);
             };
         }
-
         return originalSend.call(xhr, body);
     };
 })();
 </script>
 
-<!-- IndexedDB Persistence & Texturepack Manager -->
 <script>
 const GD_LFS_DIR_2209 = "/Git-LFS/gd";
 const PACKS_DIR_URL_2209 = `${GD_LFS_DIR_2209}/packs`;
 
-var isSyncing = false;
-var isRestoring = false;
-var catalogPacks = [];
-var selectedOrderKeys = [];
-var favoritePackKeys = new Set();
-var activeTpTab = 'all';
-var catalogLoadedOnce = false;
+const PACKS_FOLDER_FILES = [
+  'Angry RobTop TP.zip', 'Dorami Icons TP.zip', 'Nova Ui.zip',
+  'Backstreet Boy Icon.zip', 'Emojis in tags.zip', 'OnlyYoichi Texture Pack!.zip',
+  'BetterNiko.zip', 'Farewell End Sound.zip', 'Pack of Chi.zip',
+  'Blue Robot Fire.zip', 'Fast Food Difficulties.zip', 'Pack of DDOGDPS.zip',
+  'Bracelety Texture Pack.zip', 'Fixed Pixel 62 Cube.zip', 'Pride Trails.zip',
+  'Bunny Variations (More Icons).zip', 'Fixed UHD Gold Font.zip', 'Project Remix.zip',
+  'CaseyDF.zip', 'FloppitaGD Icon.zip', 'RobTopifier.zip',
+  'CatsDF+.zip', 'Fluffiness +.zip', 'Sapphire SDK V4.zip',
+  "Cats' Difficulty Faces.zip", 'Frutiger Aero Dash.zip', 'Statice GDPS Pack.zip',
+  'Celeste Sound Pack.zip', 'Futura UI.zip', 'tekstur pak mahimala.zip',
+  'Chaz & Riley.zip', 'GD Clean.zip', 'Teto Icons.zip',
+  'Crafting TP.zip', 'GD Enhanced.zip', 'tetrysTP.zip',
+  'Cube 287 Texture Fix.zip', 'Geosu!.zip', 'The Amazing Digital Icons.zip',
+  'Custom RobTop Icon Set.zip', 'Hide The Chest Overlay.zip', 'The Forgotten Robot.zip',
+  'CuteDF Legacy.zip', 'Im Fernando.zip', 'The Rizzler Icon Set.zip',
+  'CuteDF.zip', 'Legacy Uproxide Difficulties.zip', 'TUFFY MCTUFFINGSON PACK.zip',
+  'Deltarune Explosion.zip', 'Meikyu Texture Pack.zip', 'UHD Aller.zip',
+  'Desire of Vit12.zip', 'Menu Animations.zip', 'Uproxide Pack.zip',
+  'Determination Font Pack.zip', 'Miku Icons.zip', 'Venezuela.zip',
+  'DiegoLB icons.zip', 'Missing Icons.zip', 'VirusxXI VIBES.zip',
+  'DiegolbTP.zip', 'Mistik Texture Pack V3.zip', 'Windows Icons Recreation.zip',
+  'Difficulties ReSimplified.zip', 'Modernised DF Legacy.zip', 'WorseDF.zip',
+  'Difficulty Face-Off Pack 2.zip', 'Naxs Texture Pack.zip', 'Worst Texture Pack Ever 2.zip',
+  'Difficulty Face-Off Pack.zip', 'New Df.zip', 'Worst Texture Pack Ever.zip',
+  'Doggie TP (Crafting Version).zip', 'No Icon Gradients.zip'
+];
 
-const FAVS_STORAGE_KEY = 'gd_tp_favorites_2209';
-const ACTIVE_ORDER_STORAGE_KEY = 'gd_tp_active_order_2209';
+var isSyncing = false, isRestoring = false, catalogPacks = [], selectedOrderKeys = [], favoritePackKeys = new Set(), activeTpTab = 'all', catalogLoadedOnce = false;
+const FAVS_STORAGE_KEY = 'gd_tp_favorites_2209', ACTIVE_ORDER_STORAGE_KEY = 'gd_tp_active_order_2209';
 
-function loadSavedOrderKeys() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(ACTIVE_ORDER_STORAGE_KEY) || '[]');
-    if (Array.isArray(raw)) selectedOrderKeys = raw.filter(k => typeof k === 'string');
-  } catch (e) {}
-}
+function loadSavedOrderKeys() { try { const raw = JSON.parse(localStorage.getItem(ACTIVE_ORDER_STORAGE_KEY) || '[]'); if (Array.isArray(raw)) selectedOrderKeys = raw.filter(k => typeof k === 'string'); } catch (e) {} }
 function saveActiveOrderKeys() { try { localStorage.setItem(ACTIVE_ORDER_STORAGE_KEY, JSON.stringify(selectedOrderKeys)); } catch (e) {} }
 loadSavedOrderKeys();
-
-try {
-  const savedFavs = JSON.parse(localStorage.getItem(FAVS_STORAGE_KEY) || '[]');
-  if (Array.isArray(savedFavs)) favoritePackKeys = new Set(savedFavs);
-} catch (e) {}
+try { const savedFavs = JSON.parse(localStorage.getItem(FAVS_STORAGE_KEY) || '[]'); if (Array.isArray(savedFavs)) favoritePackKeys = new Set(savedFavs); } catch (e) {}
 function saveFavoriteKeys() { try { localStorage.setItem(FAVS_STORAGE_KEY, JSON.stringify(Array.from(favoritePackKeys))); } catch (e) {} }
-
 function isPackSelected(key) { return selectedOrderKeys.indexOf(key) !== -1; }
-function togglePackSelection(key) {
-  const idx = selectedOrderKeys.indexOf(key);
-  if (idx !== -1) selectedOrderKeys.splice(idx, 1); else selectedOrderKeys.push(key);
-  saveActiveOrderKeys();
-}
-function moveOrderKeyToIndex(fromKey, targetIndex) {
-  const fromIdx = selectedOrderKeys.indexOf(fromKey);
-  if (fromIdx === -1) return;
-  selectedOrderKeys.splice(fromIdx, 1);
-  selectedOrderKeys.splice(Math.max(0, Math.min(selectedOrderKeys.length, targetIndex)), 0, fromKey);
-  saveActiveOrderKeys();
-}
+function togglePackSelection(key) { const idx = selectedOrderKeys.indexOf(key); if (idx !== -1) selectedOrderKeys.splice(idx, 1); else selectedOrderKeys.push(key); saveActiveOrderKeys(); }
+function moveOrderKeyToIndex(fromKey, targetIndex) { const fromIdx = selectedOrderKeys.indexOf(fromKey); if (fromIdx === -1) return; selectedOrderKeys.splice(fromIdx, 1); selectedOrderKeys.splice(Math.max(0, Math.min(selectedOrderKeys.length, targetIndex)), 0, fromKey); saveActiveOrderKeys(); }
+
 function openSaveDB(callback) {
   try {
     var req = indexedDB.open('gdwasm_saves', 1);
@@ -620,7 +700,7 @@ function openSaveDB(callback) {
 }
 function syncFilesToDB(filePath, data) {
   if (isRestoring) return;
-  openSaveDB(function (err, db) {
+  openSaveDB((err, db) => {
     if (err || !db) return;
     try {
       var tx = db.transaction('files', 'readwrite');
@@ -631,19 +711,13 @@ function syncFilesToDB(filePath, data) {
 }
 function ensureFsDir(fullFilePath) {
   if (!Module || !Module.FS) return;
-  var parts = fullFilePath.split('/').filter(Boolean); parts.pop();
-  var cur = '';
-  for (var i = 0; i < parts.length; i++) {
-    cur += '/' + parts[i];
-    try { Module.FS.stat(cur); } catch (e) { try { Module.FS.mkdir(cur); } catch (e2) {} }
-  }
+  var parts = fullFilePath.split('/').filter(Boolean); parts.pop(); var cur = '';
+  for (var i = 0; i < parts.length; i++) { cur += '/' + parts[i]; try { Module.FS.stat(cur); } catch (e) { try { Module.FS.mkdir(cur); } catch (e2) {} } }
 }
 function writeFileEverywhere(relPath, uint8Data) {
   var clean = String(relPath).replace(/^\/+/, '').replace(/^Resources\//i, '');
   if (!clean) return;
-  ['/Resources/' + clean, '/' + clean].forEach(function (targetPath) {
-    try { ensureFsDir(targetPath); Module.FS.writeFile(targetPath, uint8Data); } catch (e) {}
-  });
+  ['/Resources/' + clean, '/' + clean].forEach(targetPath => { try { ensureFsDir(targetPath); Module.FS.writeFile(targetPath, uint8Data); } catch (e) {} });
 }
 function saveFS() {
   if (!window.__gdRuntimeReady || typeof Module === 'undefined' || isSyncing || isRestoring) return;
@@ -652,12 +726,10 @@ function saveFS() {
     if (typeof Module._gd_request_save === 'function') Module._gd_request_save();
     else if (typeof Module._saveGame === 'function') Module._saveGame();
     if (Module.FS) {
-      ['CCGameManager.dat', 'CCLocalLevels.dat'].forEach(function(filename) {
-        ['/Resources/' + filename, '/' + filename, '/AppData/' + filename].forEach(function(p) {
-          try { var data = Module.FS.readFile(p); if (data && data.length) syncFilesToDB(filename, data); } catch(e) {}
-        });
+      ['CCGameManager.dat', 'CCLocalLevels.dat'].forEach(filename => {
+        ['/Resources/' + filename, '/' + filename, '/AppData/' + filename].forEach(p => { try { var data = Module.FS.readFile(p); if (data && data.length) syncFilesToDB(filename, data); } catch(e) {} });
       });
-      if (Module.FS.syncfs) Module.FS.syncfs(false, function () { isSyncing = false; });
+      if (Module.FS.syncfs) Module.FS.syncfs(false, () => { isSyncing = false; });
       else isSyncing = false;
     } else isSyncing = false;
   } catch (e) { isSyncing = false; }
@@ -672,22 +744,109 @@ function normalizeTpEntryPath(entryName) {
   }
   return p.replace(/^Resources\//i, '') || null;
 }
-function isTextureAssetFile(relPath) { return /\.(png|jpg|jpeg|webp)$/i.test(relPath); }
+function isTextureAssetFile(relPath) { return /\.(png|jpg|jpeg|webp|plist)$/i.test(relPath); }
 function isBlockedSheetOrFont(relPath) {
   var lower = relPath.toLowerCase(), base = lower.split('/').pop();
   return /^gj_gamesheet/.test(base) || /^editor_gamesheet/.test(base) || /^fireaurosheet/.test(base) || lower.indexOf('/fonts/') !== -1 || lower.indexOf('fonts/') === 0 || /font/.test(base);
 }
-function isPackMetadataOrIcon(entryName) {
-  var base = String(entryName || '').split('/').pop().toLowerCase();
-  return base === 'pack.json' || base === 'pack.png';
+function isPackMetadataOrIcon(entryName) { var base = String(entryName || '').split('/').pop().toLowerCase(); return base === 'pack.json' || base === 'pack.png'; }
+
+function findZipEntryByBasename(zip, targetBaseLower) {
+  let found = null;
+  zip.forEach((rel, entry) => {
+    if (found || entry.dir) return;
+    const base = rel.replace(/\\/g, '/').split('/').pop().toLowerCase();
+    if (base === targetBaseLower) found = entry;
+  });
+  return found;
 }
+
+async function parseZipPackMeta(zip, fallbackFile) {
+  const cleanName = String(fallbackFile || 'pack.zip').replace(/\.zip$/i, '');
+  const meta = {
+    name: cleanName,
+    author: '',
+    textureldr: '',
+    iconUrl: ''
+  };
+  const jsonEntry = findZipEntryByBasename(zip, 'pack.json');
+  if (jsonEntry) {
+    try {
+      const parsed = JSON.parse(await jsonEntry.async('string'));
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.name) meta.name = String(parsed.name);
+        if (parsed.author) meta.author = String(parsed.author);
+        if (parsed.textureldr) meta.textureldr = String(parsed.textureldr);
+      }
+    } catch (e) {}
+  }
+  const pngEntry = findZipEntryByBasename(zip, 'pack.png');
+  if (pngEntry) {
+    try {
+      const blob = await pngEntry.async('blob');
+      meta.iconUrl = URL.createObjectURL(blob);
+    } catch (e) {}
+  }
+  return meta;
+}
+
+function collectVfsMatchesByBasename(baseNameLower, existingMap) {
+  const targets = new Set();
+  if (existingMap && existingMap.has(baseNameLower)) {
+    existingMap.get(baseNameLower).forEach(p => targets.add(p));
+  }
+  if (typeof Module !== 'undefined' && Module.FS) {
+    const roots = ['/Resources', '/'];
+    const queue = roots.slice();
+    const visited = new Set();
+    while (queue.length) {
+      const dir = queue.pop();
+      if (visited.has(dir)) continue;
+      visited.add(dir);
+      let entries = [];
+      try { entries = Module.FS.readdir(dir) || []; } catch (e) { continue; }
+      for (let i = 0; i < entries.length; i++) {
+        const name = entries[i];
+        if (name === '.' || name === '..') continue;
+        const full = (dir === '/' ? '' : dir) + '/' + name;
+        if (name.toLowerCase() === baseNameLower) {
+          targets.add(full.replace(/^\/Resources\//i, '').replace(/^\/+/, ''));
+        }
+        try {
+          const st = Module.FS.stat(full);
+          if (Module.FS.isDir && Module.FS.isDir(st.mode)) {
+            if (full.split('/').length <= 5) queue.push(full);
+          }
+        } catch (e) {}
+      }
+    }
+  }
+  if (targets.size === 0) targets.add(baseNameLower);
+  return Array.from(targets);
+}
+
 async function applyTextureEntries(entries, skippedCount, reloadAfter) {
   if (!window.__gdRuntimeReady || !Module || !Module.FS) { alert("Game filesystem is not ready yet."); return; }
-  if (entries.length === 0) { alert("No compatible image texture files found."); return; }
+  if (entries.length === 0) { alert("No compatible image/plist texture files found."); return; }
   saveActiveOrderKeys(); isRestoring = true;
-  openSaveDB(async function (err, db) {
-    for (let i = 0; i < entries.length; i++) {
-      const rel = entries[i].path, bytes = entries[i].bytes;
+
+  const byBasename = new Map();
+  entries.forEach(item => {
+    const base = item.path.split('/').pop().toLowerCase();
+    if (!byBasename.has(base)) byBasename.set(base, []);
+    byBasename.get(base).push(item.path);
+  });
+
+  const expanded = [];
+  for (let i = 0; i < entries.length; i++) {
+    const base = entries[i].path.split('/').pop().toLowerCase();
+    const matchedPaths = collectVfsMatchesByBasename(base, byBasename);
+    matchedPaths.forEach(p => expanded.push({ path: p, bytes: entries[i].bytes }));
+  }
+
+  openSaveDB(async (err, db) => {
+    for (let i = 0; i < expanded.length; i++) {
+      const rel = expanded[i].path, bytes = expanded[i].bytes;
       writeFileEverywhere(rel, bytes);
       if (db) {
         await new Promise(resolve => {
@@ -698,7 +857,7 @@ async function applyTextureEntries(entries, skippedCount, reloadAfter) {
       }
     }
     saveFS();
-    alert("Applied " + entries.length + " texture file(s). Reloading...");
+    alert("Applied " + expanded.length + " texture/plist file(s). Reloading...");
     if (reloadAfter !== false) location.reload();
   });
 }
@@ -710,34 +869,277 @@ async function applyZipBuffers(buffers, reloadAfter) {
     zip.forEach((rel, entry) => {
       if (!entry.dir && !isPackMetadataOrIcon(rel)) {
         const n = normalizeTpEntryPath(rel);
-        if (n && isTextureAssetFile(n)) {
-          if (isBlockedSheetOrFont(n)) skippedCount++; else list.push({ path: n, entry });
-        }
+        if (n && isTextureAssetFile(n)) { if (isBlockedSheetOrFont(n)) skippedCount++; else list.push({ path: n, entry }); }
       }
     });
     for (const item of list) entries.push({ path: item.path, bytes: new Uint8Array(await item.entry.async('arraybuffer')) });
   }
   await applyTextureEntries(entries, skippedCount, reloadAfter);
 }
-async function applySelectedPacks(chosenPacks, reloadAfter) {
-  const bufs = [];
-  for (const p of chosenPacks) { if (p.buffer) bufs.push(p.buffer); }
-  await applyZipBuffers(bufs, reloadAfter);
+async function applySelectedPacks(chosenPacks, reloadAfter) { const bufs = []; for (const p of chosenPacks) { if (p.buffer) bufs.push(p.buffer); } await applyZipBuffers(bufs, reloadAfter); }
+async function applyTexturePackZip(file) { await applyZipBuffers([await file.arrayBuffer()], true); }
+
+const TP_INDEX_CANDIDATES = [
+  `${PACKS_DIR_URL_2209}/index.json`,
+  `${PACKS_DIR_URL_2209}/packs.json`,
+  `${PACKS_DIR_URL_2209}/manifest.json`
+];
+const tpZipBufferCache = new Map();
+let tpSearchQuery = '';
+let tpDraggingKey = null;
+
+function packKey(p, idx) {
+  return String(p.key || p.id || p.slug || p.file || p.name || idx);
 }
-function revertCustomTextures() { alert("No custom texture packs to revert."); }
-function setActiveTpTab(t) { activeTpTab = t; renderPacksList(); }
-function renderPacksList() {}
-async function loadPacksCatalog() {}
+function normalizePackEntry(raw, idx) {
+  if (typeof raw === 'string') {
+    const clean = raw.split('/').pop();
+    return {
+      key: clean,
+      name: clean.replace(/\.zip$/i, ''),
+      author: '',
+      textureldr: '',
+      file: clean,
+      url: /^https?:\/\//i.test(raw) || raw.startsWith('/') ? encodeURI(raw) : `${PACKS_DIR_URL_2209}/${encodeURIComponent(raw)}`,
+      icon: ''
+    };
+  }
+  const file = String(raw.file || raw.filename || raw.zip || `${raw.name || 'pack'}.zip`);
+  return {
+    key: packKey(raw, idx),
+    name: String(raw.name || raw.title || file.replace(/\.zip$/i, '')),
+    author: String(raw.author || ''),
+    textureldr: String(raw.textureldr || ''),
+    file,
+    url: raw.url ? encodeURI(raw.url) : (/^https?:\/\//i.test(file) || file.startsWith('/') ? encodeURI(file) : `${PACKS_DIR_URL_2209}/${encodeURIComponent(file)}`),
+    icon: ''
+  };
+}
+function updateTpFooter() {
+  const applyBtn = document.getElementById('gd-tp-apply');
+  if (!applyBtn) return;
+  const n = selectedOrderKeys.length;
+  applyBtn.textContent = n > 0 ? `Apply Selected (${n})` : 'Apply / Unapply (0)';
+  applyBtn.classList.toggle('unapply', n === 0);
+}
+function renderPacksList() {
+  const list = document.getElementById('gd-tp-list');
+  if (!list) return;
+  const q = tpSearchQuery.trim().toLowerCase();
+  let items = catalogPacks.slice();
+  if (activeTpTab === 'favs') items = items.filter(p => favoritePackKeys.has(p.key));
+  else if (activeTpTab === 'order') {
+    const byKey = new Map(catalogPacks.map(p => [p.key, p]));
+    items = selectedOrderKeys.map(k => byKey.get(k)).filter(Boolean);
+  }
+  if (q) {
+    items = items.filter(p =>
+      p.name.toLowerCase().includes(q) ||
+      p.author.toLowerCase().includes(q) ||
+      p.textureldr.toLowerCase().includes(q) ||
+      p.file.toLowerCase().includes(q)
+    );
+  }
+  list.innerHTML = '';
+  if (items.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'padding:18px;text-align:center;color:#9ca3af;font-size:12px;border:1px dashed #333;border-radius:8px;';
+    empty.textContent = catalogLoadedOnce
+      ? (activeTpTab === 'order' ? 'No packs in Texture Order yet.' : 'No matching texture packs found.')
+      : `Checking ${PACKS_DIR_URL_2209}/...`;
+    list.appendChild(empty);
+    updateTpFooter();
+    return;
+  }
+  items.forEach((pack) => {
+    const selected = isPackSelected(pack.key);
+    const fav = favoritePackKeys.has(pack.key);
+    const card = document.createElement('div');
+    card.className = 'gd-tp-card' + (selected ? ' selected' : '');
+    if (activeTpTab === 'order') {
+      card.draggable = true;
+      card.addEventListener('dragstart', () => { tpDraggingKey = pack.key; card.classList.add('dragging'); });
+      card.addEventListener('dragend', () => { tpDraggingKey = null; card.classList.remove('dragging'); list.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over')); });
+      card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('drag-over'); });
+      card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+      card.addEventListener('drop', (e) => {
+        e.preventDefault();
+        card.classList.remove('drag-over');
+        if (!tpDraggingKey || tpDraggingKey === pack.key) return;
+        moveOrderKeyToIndex(tpDraggingKey, selectedOrderKeys.indexOf(pack.key));
+        renderPacksList();
+      });
+    }
+    const icon = document.createElement('div');
+    icon.className = 'gd-tp-icon';
+    if (pack.icon) {
+      const img = document.createElement('img');
+      img.src = pack.icon;
+      img.alt = pack.name;
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:6px;';
+      img.onerror = () => { icon.textContent = 'ZIP'; };
+      icon.appendChild(img);
+    } else icon.textContent = 'ZIP';
+    const meta = document.createElement('div');
+    meta.className = 'gd-tp-meta';
+    const orderIdx = selectedOrderKeys.indexOf(pack.key);
+    meta.innerHTML = `<div class="gd-tp-name">${orderIdx !== -1 ? `#${orderIdx + 1} ` : ''}${pack.name}</div><div class="gd-tp-sub"><span>${pack.author || 'Unknown author'}</span></div><div class="gd-tp-sub-ldr">${pack.textureldr ? `textureldr: ${pack.textureldr}` : pack.file}</div>`;
+    const favBtn = document.createElement('button');
+    favBtn.type = 'button';
+    favBtn.className = 'gd-tp-fav-btn' + (fav ? ' fav' : '');
+    favBtn.textContent = fav ? '★' : '☆';
+    favBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (favoritePackKeys.has(pack.key)) favoritePackKeys.delete(pack.key);
+      else favoritePackKeys.add(pack.key);
+      saveFavoriteKeys();
+      renderPacksList();
+    });
+    card.addEventListener('click', () => { togglePackSelection(pack.key); renderPacksList(); });
+    card.appendChild(icon);
+    card.appendChild(meta);
+    if (activeTpTab === 'order') {
+      const handle = document.createElement('div');
+      handle.className = 'gd-tp-handle';
+      handle.textContent = '⋮⋮';
+      card.appendChild(handle);
+    }
+    card.appendChild(favBtn);
+    list.appendChild(card);
+  });
+  updateTpFooter();
+}
+
+async function hydratePacksFromZips(packs) {
+  const concurrency = 6;
+  let idx = 0;
+  async function worker() {
+    while (idx < packs.length) {
+      const i = idx++;
+      const pack = packs[i];
+      if (!pack || !pack.url) continue;
+      try {
+        let buf = tpZipBufferCache.get(pack.key);
+        if (!buf) {
+          const res = await fetch(pack.url);
+          if (!res.ok) continue;
+          buf = await res.arrayBuffer();
+          tpZipBufferCache.set(pack.key, buf);
+        }
+        const zip = await JSZip.loadAsync(buf);
+        const meta = await parseZipPackMeta(zip, pack.file);
+        pack.name = meta.name || pack.name;
+        pack.author = meta.author || pack.author;
+        pack.textureldr = meta.textureldr || pack.textureldr;
+        if (meta.iconUrl) pack.icon = meta.iconUrl;
+        renderPacksList();
+      } catch (e) {}
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, packs.length) }, worker));
+}
+
+async function loadPacksCatalog(force) {
+  const status = document.getElementById('gd-tp-status');
+  if (catalogLoadedOnce && !force) { renderPacksList(); return; }
+  if (status) status.textContent = `Loading packs from ${PACKS_DIR_URL_2209}/...`;
+  let rawList = null;
+  for (const candidate of TP_INDEX_CANDIDATES) {
+    try {
+      const res = await fetch(candidate, { cache: 'no-store' });
+      if (!res.ok) continue;
+      const data = await res.json();
+      rawList = Array.isArray(data) ? data : (Array.isArray(data.packs) ? data.packs : null);
+      if (rawList) break;
+    } catch (e) {}
+  }
+  catalogLoadedOnce = true;
+  if (!rawList) {
+    catalogPacks = PACKS_FOLDER_FILES.map(normalizePackEntry);
+    if (status) status.textContent = `Loaded ${catalogPacks.length} pack(s) from ${PACKS_DIR_URL_2209}/ (reading pack.json & pack.png)...`;
+    renderPacksList();
+    hydratePacksFromZips(catalogPacks).then(() => {
+      if (status) status.textContent = `Loaded ${catalogPacks.length} pack(s) from ${PACKS_DIR_URL_2209}/.`;
+    });
+    return;
+  }
+  catalogPacks = rawList.map(normalizePackEntry);
+  if (status) status.textContent = `Loaded ${catalogPacks.length} pack(s) from ${PACKS_DIR_URL_2209}/.`;
+  renderPacksList();
+  hydratePacksFromZips(catalogPacks);
+}
+function revertCustomTextures() {
+  selectedOrderKeys = [];
+  saveActiveOrderKeys();
+  tpZipBufferCache.clear();
+  openSaveDB((err, db) => {
+    if (!db) return location.reload();
+    const tx = db.transaction('files', 'readwrite');
+    const store = tx.objectStore('files');
+    const req = store.getAllKeys();
+    req.onsuccess = () => {
+      (req.result || []).forEach(k => { if (String(k).startsWith('tp_active::')) store.delete(k); });
+    };
+    tx.oncomplete = () => location.reload();
+  });
+}
+function setActiveTpTab(t) {
+  activeTpTab = t;
+  ['all', 'favs', 'order'].forEach(tab => {
+    const el = document.getElementById(`gd-tab-${tab}`);
+    if (el) el.classList.toggle('active', tab === t);
+  });
+  renderPacksList();
+}
 
 document.addEventListener('DOMContentLoaded', () => {
-  const btn = document.getElementById('gd-menu-btn');
-  const popup = document.getElementById('gd-menu-popup');
+  const btn = document.getElementById('gd-menu-btn'), popup = document.getElementById('gd-menu-popup'), modal = document.getElementById('gd-tp-modal');
   btn.addEventListener('click', e => { e.stopPropagation(); popup.style.display = popup.style.display === 'block' ? 'none' : 'block'; });
   document.addEventListener('click', () => { popup.style.display = 'none'; });
-  document.getElementById('gd-btn-save').addEventListener('click', () => { saveFS(); alert('Progress saved!'); });
+  popup.addEventListener('click', e => { e.stopPropagation(); });
+  document.getElementById('gd-btn-save').addEventListener('click', () => { saveFS(); alert('Progress saved!'); popup.style.display = 'none'; });
+  document.getElementById('gd-btn-import-tp').addEventListener('click', () => { popup.style.display = 'none'; document.getElementById('gd-tp-input').click(); });
+  document.getElementById('gd-tp-input').addEventListener('change', async function(e) { const file = e.target.files && e.target.files[0]; this.value = ''; if (file) await applyTexturePackZip(file); });
+  document.getElementById('gd-btn-open-packs').addEventListener('click', () => { popup.style.display = 'none'; if (modal) modal.classList.add('open'); renderPacksList(); loadPacksCatalog(); });
+  document.getElementById('gd-btn-revert-tp').addEventListener('click', () => { popup.style.display = 'none'; revertCustomTextures(); });
   document.getElementById('gd-btn-clear').addEventListener('click', () => {
+    popup.style.display = 'none';
     if (!confirm("Clear all saved game data?")) return;
     indexedDB.deleteDatabase('gdwasm_saves').onsuccess = () => location.reload();
+  });
+  const closeBtn = document.getElementById('gd-tp-close');
+  const refreshBtn = document.getElementById('gd-tp-refresh');
+  const clearBtn = document.getElementById('gd-tp-clear-sel');
+  const applyBtn = document.getElementById('gd-tp-apply');
+  const searchEl = document.getElementById('gd-tp-search');
+  if (closeBtn && modal) closeBtn.addEventListener('click', () => modal.classList.remove('open'));
+  if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+  const tabAll = document.getElementById('gd-tab-all');
+  const tabFavs = document.getElementById('gd-tab-favs');
+  const tabOrder = document.getElementById('gd-tab-order');
+  if (tabAll) tabAll.addEventListener('click', () => setActiveTpTab('all'));
+  if (tabFavs) tabFavs.addEventListener('click', () => setActiveTpTab('favs'));
+  if (tabOrder) tabOrder.addEventListener('click', () => setActiveTpTab('order'));
+  if (refreshBtn) refreshBtn.addEventListener('click', () => loadPacksCatalog(true));
+  if (searchEl) searchEl.addEventListener('input', (e) => { tpSearchQuery = e.target.value || ''; renderPacksList(); });
+  if (clearBtn) clearBtn.addEventListener('click', () => { selectedOrderKeys = []; saveActiveOrderKeys(); renderPacksList(); });
+  if (applyBtn) applyBtn.addEventListener('click', async () => {
+    const byKey = new Map(catalogPacks.map(p => [p.key, p]));
+    const chosen = [];
+    for (const k of selectedOrderKeys) {
+      const pack = byKey.get(k);
+      if (!pack) continue;
+      let buf = tpZipBufferCache.get(k);
+      if (!buf) {
+        const res = await fetch(pack.url, { cache: 'no-store' });
+        if (!res.ok) continue;
+        buf = await res.arrayBuffer();
+        tpZipBufferCache.set(k, buf);
+      }
+      chosen.push({ ...pack, buffer: buf });
+    }
+    if (chosen.length === 0) { revertCustomTextures(); return; }
+    await applySelectedPacks(chosen, true);
   });
 });
 
@@ -745,13 +1147,23 @@ function restoreSavesBeforeBoot(callback) {
   openSaveDB((err, db) => {
     if (err || !db) return callback();
     const tx = db.transaction('files', 'readonly');
-    const keysReq = tx.objectStore('files').getAllKeys();
-    const valsReq = tx.objectStore('files').getAll();
+    const keysReq = tx.objectStore('files').getAllKeys(), valsReq = tx.objectStore('files').getAll();
     tx.oncomplete = () => {
       const keys = keysReq.result || [], vals = valsReq.result || [];
       for (let i = 0; i < keys.length; i++) {
         const k = String(keys[i]), res = vals[i];
         if (!res || !res.byteLength) continue;
+        if (k.startsWith('nong_song::')) {
+          const id = k.slice('nong_song::'.length);
+          writeFileEverywhere(`songs/${id}.mp3`, new Uint8Array(res));
+          continue;
+        }
+        if (k.startsWith('main_nong::')) {
+          const id = k.slice('main_nong::'.length);
+          writeFileEverywhere(`track_${id}.mp3`, new Uint8Array(res));
+          writeFileEverywhere(`main_${id}.mp3`, new Uint8Array(res));
+          continue;
+        }
         const cleanRel = k.startsWith('tp_active::') ? k.slice('tp_active::'.length) : k.replace(/^\/+/, '').replace(/^Resources\//i, '');
         writeFileEverywhere(cleanRel, new Uint8Array(res));
       }
@@ -762,20 +1174,8 @@ function restoreSavesBeforeBoot(callback) {
 }
 
 let preloadedDataBuffer = null;
-
-function setLoadingText(msg) {
-  const overlay = document.getElementById('loading-overlay');
-  if (overlay && overlay.style.display !== 'none') {
-    overlay.textContent = msg;
-  }
-}
-
-async function loadDataWithLiveProgress(assetName, expectedSize) {
-  if (window.GDAssets && typeof window.GDAssets.loadData === 'function') {
-    return await window.GDAssets.loadData(assetName, expectedSize);
-  }
-  return null;
-}
+function setLoadingText(msg) { const overlay = document.getElementById('loading-overlay'); if (overlay && overlay.style.display !== 'none') overlay.textContent = msg; }
+async function loadDataWithLiveProgress(assetName, expectedSize) { if (window.GDAssets && typeof window.GDAssets.loadData === 'function') return await window.GDAssets.loadData(assetName, expectedSize); return null; }
 
 var Module = {
   canvas: document.getElementById('canvas'),
@@ -783,8 +1183,7 @@ var Module = {
   gdCursorPos: [0, 0],
   webglContextAttributes: { alpha: false, depth: true, stencil: true, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: "high-performance" },
   locateFile: (path, prefix) => (prefix || '') + path + '?v=' + window.GD_BUILD_ID,
-  print: () => {},
-  printErr: () => {},
+  print: () => {}, printErr: () => {},
   setStatus: text => { if (text) setLoadingText(text); },
   instantiateWasm: (imports, success) => (window.GDAssets && window.GDAssets.instantiateWasm) ? window.GDAssets.instantiateWasm(imports, success) : {},
   getPreloadedPackage: () => preloadedDataBuffer,
@@ -808,10 +1207,8 @@ function loadScriptAsync(src) {
 }
 
 async function gdStartAuto() {
-  window.__gdLoadStarted = true;
-  window.__gdInputReady = true;
-  const c = document.getElementById('canvas');
-  if (c) c.focus();
+  window.__gdLoadStarted = true; window.__gdInputReady = true;
+  const c = document.getElementById('canvas'); if (c) c.focus();
   try {
     if (window.GDGzCounter) window.GDGzCounter.reset();
     setLoadingText('Initializing Asset Loader...');
@@ -821,29 +1218,20 @@ async function gdStartAuto() {
     }
     if (!scriptLoaded) throw new Error("Failed to load gd_assets.js");
     if (!window.GDAssets || !window.GDAssets.loadScript) throw new Error("GDAssets is missing!");
-
     let manifest = null;
     for (const mpath of ['payload/gd_assets.json?v=' + window.GD_BUILD_ID, './payload/gd_assets.json?v=' + window.GD_BUILD_ID, 'gd_assets.json?v=' + window.GD_BUILD_ID]) {
-      try {
-        const r = await fetch(mpath);
-        if (r.ok) { manifest = await r.json(); break; }
-      } catch (e) {}
+      try { const r = await fetch(mpath); if (r.ok) { manifest = await r.json(); break; } } catch (e) {}
     }
-
     const parts = manifest && (Array.isArray(manifest.parts) ? manifest.parts : (Array.isArray(manifest.files) ? manifest.files : null));
     if (parts && parts.length > 0 && window.GDGzCounter) {
       const gzParts = parts.filter(p => /\.gz(?:$|\?)/i.test(String(p && p.name || p || '')));
       window.GDGzCounter.setTotal(gzParts.length > 0 ? gzParts.length : parts.length);
     }
-
     const expectedSize = (manifest && manifest.data && manifest.data.size) ? manifest.data.size : 322237583;
     preloadedDataBuffer = await loadDataWithLiveProgress('gd_web.data', expectedSize);
-
     setLoadingText('Loading Game Script...');
     const loaderCode = await window.GDAssets.loadScript();
-    const s = document.createElement('script');
-    s.textContent = loaderCode;
-    document.body.appendChild(s);
+    const s = document.createElement('script'); s.textContent = loaderCode; document.body.appendChild(s);
   } catch (e) {
     const el = document.getElementById('errOverlay');
     if (el) { el.textContent = 'Startup Error: ' + (e.message || e); el.classList.add('on'); }
@@ -854,11 +1242,13 @@ async function gdStartAuto() {
 window.addEventListener('load', gdStartAuto);
 </script>
 
-<!-- Letterbox-Aware Input Handler -->
 <script>
 (function () {
   const el = document.getElementById('canvas');
   const WM_MOUSEMOVE = 0x200, WM_LBUTTONDOWN = 0x201, WM_LBUTTONUP = 0x202, WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_MBUTTONDOWN = 0x207, WM_MBUTTONUP = 0x208;
+  function isFormField(node) {
+    return Boolean(node && node.closest && node.closest('input, textarea, select, [contenteditable="true"]'));
+  }
   function ready() { return window.__gdInputReady === true; }
   function getScaledCanvasPos(e) {
     const r = el.getBoundingClientRect();
@@ -877,7 +1267,10 @@ window.addEventListener('load', gdStartAuto);
       window.Module.gdInputQueue.push([m | 0, w | 0, l | 0]);
     }
   }
-  window.addEventListener('click', () => { if (el) el.focus(); });
+  window.addEventListener('click', e => {
+    if (isFormField(e.target) || (e.target && e.target.closest && e.target.closest('#gd-jb-modal, #gd-tp-modal, #gd-menu-container'))) return;
+    if (el) el.focus();
+  });
   window.addEventListener('mousedown', e => {
     if (!ready() || e.target !== el) return; el.focus();
     pushInput(e.button === 2 ? WM_RBUTTONDOWN : (e.button === 1 ? WM_MBUTTONDOWN : WM_LBUTTONDOWN), e.button === 2 ? 2 : (e.button === 1 ? 16 : 1), getScaledCanvasPos(e));
@@ -900,6 +1293,7 @@ window.addEventListener('load', gdStartAuto);
   const EXT = { 'ArrowLeft':1,'ArrowUp':1,'ArrowRight':1,'ArrowDown':1 };
   if (window.Module && !window.Module.gdKeyState) window.Module.gdKeyState = new Uint8Array(256);
   function keyEvent(e, down) {
+    if (isFormField(e.target) || isFormField(document.activeElement)) return;
     if (!ready()) return;
     const vk = VK[e.code] || e.keyCode || 0;
     if (down) {
@@ -918,6 +1312,485 @@ window.addEventListener('load', gdStartAuto);
   window.addEventListener('keydown', e => keyEvent(e, true));
   window.addEventListener('keyup', e => keyEvent(e, false));
   el.addEventListener('contextmenu', e => e.preventDefault());
+})();
+</script>
+
+<script>
+(function () {
+  const SPINOFF_BASE = '/Git-LFS/gd-spinoffs/';
+  const NONG_MAP_KEY = 'gd_jukebox_nong_map_v4';
+  const NONG_META_KEY = 'gd_jukebox_nong_meta_v4';
+
+  const TRACKS = [
+    { id: '0', label: '0. Practice: Stay Inside Me', group: 'Practice', file: null },
+    { id: '1', label: '1. Stereo Madness', group: 'Main', file: null },
+    { id: '2', label: '2. Back On Track', group: 'Main', file: null },
+    { id: '3', label: '3. Polargeist', group: 'Main', file: null },
+    { id: '4', label: '4. Dry Out', group: 'Main', file: null },
+    { id: '5', label: '5. Base After Base', group: 'Main', file: null },
+    { id: '6', label: '6. Cant Let Go', group: 'Main', file: null },
+    { id: '7', label: '7. Jumper', group: 'Main', file: null },
+    { id: '8', label: '8. Time Machine', group: 'Main', file: null },
+    { id: '9', label: '9. Cycles', group: 'Main', file: null },
+    { id: '10', label: '10. xStep', group: 'Main', file: null },
+    { id: '11', label: '11. Clutterfunk', group: 'Main', file: null },
+    { id: '12', label: '12. Theory of Everything', group: 'Main', file: null },
+    { id: '13', label: '13. Electroman Adventures', group: 'Main', file: null },
+    { id: '14', label: '14. Clubstep', group: 'Main', file: null },
+    { id: '15', label: '15. Electrodynamix', group: 'Main', file: null },
+    { id: '16', label: '16. Hexagon Force', group: 'Main', file: null },
+    { id: '17', label: '17. Blast Processing', group: 'Main', file: null },
+    { id: '18', label: '18. Theory of Everything 2', group: 'Main', file: null },
+    { id: '19', label: '19. Geometrical Dominator', group: 'Main', file: null },
+    { id: '20', label: '20. Deadlocked', group: 'Main', file: null },
+    { id: '21', label: '21. Fingerdash', group: 'Main', file: null },
+    { id: '22', label: '22. Dash', group: 'Main', file: null },
+    { id: '23', label: '23. Explorers', group: 'Spinoff', file: 'Explorers.mp3' },
+    { id: '24', label: '24. The Seven Seas', group: 'Spinoff', file: 'The7Seas.mp3' },
+    { id: '25', label: '25. Viking Arena', group: 'Spinoff', file: 'VikingArena.mp3' },
+    { id: '26', label: '26. Airborne Robots', group: 'Spinoff', file: 'AirborneRobots.mp3' },
+    { id: '27', label: '27. Secret (The Challenge)', group: 'Secret', file: null },
+    { id: '28', label: '28. Payload', group: 'Spinoff', file: 'Payload.mp3' },
+    { id: '29', label: '29. Beast Mode', group: 'Spinoff', file: 'BeastMode.mp3' },
+    { id: '30', label: '30. Machina', group: 'Spinoff', file: 'Machina.mp3' },
+    { id: '31', label: '31. Years', group: 'Spinoff', file: 'Years.mp3' },
+    { id: '32', label: '32. Frontlines', group: 'Spinoff', file: 'ElectroFrontlines.mp3' },
+    { id: '33', label: '33. Space Pirates', group: 'Spinoff', file: 'SpacePirates.mp3' },
+    { id: '34', label: '34. Striker', group: 'Spinoff', file: 'Striker.mp3' },
+    { id: '35', label: '35. Embers', group: 'Spinoff', file: 'Embers.mp3' },
+    { id: '36', label: '36. Round 1', group: 'Spinoff', file: 'Round1.mp3' },
+    { id: '37', label: '37. Monster Dance Off', group: 'Spinoff', file: 'MonsterDanceOff.mp3' },
+    { id: '38', label: '38. Press Start', group: 'Spinoff', file: 'PressStart.mp3' },
+    { id: '39', label: '39. Nock Em', group: 'Spinoff', file: 'knockemout.mp3' },
+    { id: '40', label: '40. Power Trip', group: 'Spinoff', file: 'PowerTrip.mp3' }
+  ];
+
+  const TRACK_BY_ID = Object.fromEntries(TRACKS.map(t => [t.id, t]));
+  const SPINOFF_BY_ID = Object.fromEntries(
+    TRACKS.filter(t => t.file).map(t => [t.id, `${SPINOFF_BASE}${t.file}`])
+  );
+  const FILE_TO_ID = Object.fromEntries(
+    TRACKS.filter(t => t.file).map(t => [t.file.toLowerCase(), t.id])
+  );
+
+  let nongMap = {};
+  let nongMeta = {};
+  try { nongMap = JSON.parse(localStorage.getItem(NONG_MAP_KEY) || '{}') || {}; } catch (e) {}
+  try { nongMeta = JSON.parse(localStorage.getItem(NONG_META_KEY) || '{}') || {}; } catch (e) {}
+
+  const memBytes = new Map();
+  const blobUrlCache = new Map();
+
+  const modal = document.getElementById('gd-jb-modal');
+  const tpModal = document.getElementById('gd-tp-modal');
+  const panel = modal ? modal.querySelector('.gd-jb-panel') : null;
+  const dropEl = document.getElementById('gd-jb-drop');
+  const fileInput = document.getElementById('gd-jb-file');
+  const fileLabel = document.getElementById('gd-jb-file-name');
+  const modeMainBtn = document.getElementById('gd-jb-mode-main');
+  const modeNgBtn = document.getElementById('gd-jb-mode-ng');
+  const mainPane = document.getElementById('gd-jb-main-pane');
+  const ngPane = document.getElementById('gd-jb-ng-pane');
+  const mainSelect = document.getElementById('gd-jb-main-select');
+  const spinoffUrlEl = document.getElementById('gd-jb-spinoff-url');
+  const ngInput = document.getElementById('gd-jb-ng-input');
+  const submitBtn = document.getElementById('gd-jb-submit');
+  const targetBox = document.getElementById('gd-jb-target-box');
+
+  const topTabs = document.createElement('div');
+  topTabs.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
+  const tabPutBtn = document.createElement('button');
+  tabPutBtn.type = 'button';
+  tabPutBtn.className = 'gd-jb-mode-btn active';
+  tabPutBtn.textContent = 'Put NONG';
+  const tabYoursBtn = document.createElement('button');
+  tabYoursBtn.type = 'button';
+  tabYoursBtn.className = 'gd-jb-mode-btn';
+  tabYoursBtn.textContent = 'Your NONGs';
+  topTabs.appendChild(tabPutBtn);
+  topTabs.appendChild(tabYoursBtn);
+
+  const yoursPane = document.createElement('div');
+  yoursPane.style.cssText = 'display:none;flex-direction:column;gap:10px;';
+  yoursPane.innerHTML = `
+    <input type="text" id="gd-jb-search" class="gd-jb-input" placeholder="Search song ID, filename, or main level...">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <span id="gd-jb-count" style="font-size:12px;color:#9ca3af;">0 NONGs</span>
+      <button type="button" id="gd-jb-clear-all" class="gd-jb-btn" style="border-color:#ef4444;color:#fca5a5;">Remove All NONGs</button>
+    </div>
+    <div id="gd-jb-list" style="display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;"></div>
+  `;
+
+  if (panel && dropEl) {
+    panel.insertBefore(topTabs, dropEl);
+    panel.appendChild(yoursPane);
+  }
+
+  const searchInput = yoursPane.querySelector('#gd-jb-search');
+  const countEl = yoursPane.querySelector('#gd-jb-count');
+  const clearAllBtn = yoursPane.querySelector('#gd-jb-clear-all');
+  const listEl = yoursPane.querySelector('#gd-jb-list');
+
+  mainSelect.innerHTML = '';
+  TRACKS.forEach(t => {
+    const o = document.createElement('option');
+    o.value = t.id;
+    o.textContent = t.label;
+    mainSelect.appendChild(o);
+  });
+  mainSelect.value = '1';
+
+  let pendingFile = null, activeMode = 'ng', mainTouched = false;
+
+  function persistMaps() {
+    try { localStorage.setItem(NONG_MAP_KEY, JSON.stringify(nongMap)); } catch (e) {}
+    try { localStorage.setItem(NONG_META_KEY, JSON.stringify(nongMeta)); } catch (e) {}
+  }
+
+  function updateSpinoffPreview() {
+    const t = TRACK_BY_ID[mainSelect.value];
+    if (!t) { spinoffUrlEl.textContent = ''; return; }
+    const hasNong = Boolean(nongMap[`main:${t.id}`]);
+    if (t.file) spinoffUrlEl.textContent = `${SPINOFF_BASE}${t.file}${hasNong ? ' (NONG active)' : ''}`;
+    else spinoffUrlEl.textContent = hasNong ? 'Main NONG active' : 'Default main track';
+  }
+
+  function refreshSubmitState() {
+    const ngId = (ngInput.value || '').trim();
+    const ok = Boolean(pendingFile) && (activeMode === 'main' ? (mainTouched || Boolean(mainSelect.value)) : /^\d+$/.test(ngId));
+    submitBtn.disabled = !ok;
+    submitBtn.classList.toggle('ready', ok);
+  }
+
+  function readIdbBytes(key) {
+    return new Promise(resolve => {
+      if (typeof openSaveDB !== 'function') return resolve(null);
+      openSaveDB((e, db) => {
+        if (!db) return resolve(null);
+        const r = db.transaction('files', 'readonly').objectStore('files').get(key);
+        r.onsuccess = () => resolve(r.result || null);
+        r.onerror = () => resolve(null);
+      });
+    });
+  }
+
+  function deleteIdbKey(key) {
+    return new Promise(resolve => {
+      if (typeof openSaveDB !== 'function') return resolve(false);
+      openSaveDB((e, db) => {
+        if (!db) return resolve(false);
+        const tx = db.transaction('files', 'readwrite');
+        tx.objectStore('files').delete(key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    });
+  }
+
+  function mainPathsForId(trackId) {
+    const t = TRACK_BY_ID[String(trackId)];
+    const paths = [`track_${trackId}.mp3`, `main_${trackId}.mp3`, `song${trackId}.mp3`, `songs/track_${trackId}.mp3`, `songs/main_${trackId}.mp3`, `songs/${trackId}.mp3`, `${trackId}.mp3`];
+    if (t && t.file) paths.push(`${SPINOFF_BASE}${t.file}`);
+    return paths;
+  }
+
+  function writeMainTrackToVfsAndDb(trackId, bytes, fileName) {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    memBytes.set(`main:${trackId}`, u8);
+    const t = TRACK_BY_ID[String(trackId)];
+    if (typeof writeFileEverywhere === 'function') {
+      [`track_${trackId}.mp3`, `main_${trackId}.mp3`, `songs/track_${trackId}.mp3`].forEach(p => writeFileEverywhere(p, u8));
+    }
+    if (typeof syncFilesToDB === 'function') syncFilesToDB(`main_nong::${trackId}`, u8);
+    const prev = blobUrlCache.get(`main:${trackId}`);
+    if (prev) { try { URL.revokeObjectURL(prev); } catch (e) {} }
+    blobUrlCache.set(`main:${trackId}`, URL.createObjectURL(new Blob([u8], { type: 'audio/mpeg' })));
+    nongMap[`main:${trackId}`] = `idb:main:${trackId}`;
+    nongMeta[`main:${trackId}`] = { key: `main:${trackId}`, type: 'main', id: String(trackId), label: t ? t.label : `Main ${trackId}`, fileName: fileName || (t && t.file) || `track_${trackId}.mp3` };
+    persistMaps();
+  }
+
+  function writeNgSongToVfsAndDb(songId, bytes, fileName) {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    memBytes.set(`ng:${songId}`, u8);
+    const name = `${songId}.mp3`;
+    if (typeof writeFileEverywhere === 'function') { writeFileEverywhere(`songs/${name}`, u8); writeFileEverywhere(name, u8); }
+    if (typeof syncFilesToDB === 'function') syncFilesToDB(`nong_song::${songId}`, u8);
+    const prev = blobUrlCache.get(`ng:${songId}`);
+    if (prev) { try { URL.revokeObjectURL(prev); } catch (e) {} }
+    blobUrlCache.set(`ng:${songId}`, URL.createObjectURL(new Blob([u8], { type: 'audio/mpeg' })));
+    nongMap[`ng:${songId}`] = `idb:${songId}`;
+    nongMeta[`ng:${songId}`] = { key: `ng:${songId}`, type: 'ng', id: String(songId), label: `NG ${songId}`, fileName: fileName || name };
+    persistMaps();
+  }
+
+  function detectSpinoffId(rawUrl) {
+    const lower = String(rawUrl || '').toLowerCase();
+    for (const [fname, id] of Object.entries(FILE_TO_ID)) {
+      if (lower.endsWith('/' + fname) || lower.includes('/' + fname + '?') || lower.includes('gd-spinoffs/' + fname) || lower.includes('gd2209/' + fname)) return id;
+    }
+    return null;
+  }
+
+  function detectMainTrackId(rawUrl) {
+    const spinoffId = detectSpinoffId(rawUrl);
+    if (spinoffId) return spinoffId;
+    const lower = String(rawUrl || '').toLowerCase();
+    const m = lower.match(/(?:main_track[:=]|track_|main_|gd_track_)(\d{1,2})(?:\.mp3|\.ogg)?/i);
+    if (m && TRACK_BY_ID[m[1]]) return m[1];
+    return null;
+  }
+
+  async function getMainNongBytes(id) {
+    if (memBytes.has(`main:${id}`)) return memBytes.get(`main:${id}`);
+    const buf = await readIdbBytes(`main_nong::${id}`);
+    if (buf) { const u8 = new Uint8Array(buf); memBytes.set(`main:${id}`, u8); return u8; }
+    return null;
+  }
+
+  async function getNgNongBytes(id) {
+    if (memBytes.has(`ng:${id}`)) return memBytes.get(`ng:${id}`);
+    const buf = await readIdbBytes(`nong_song::${id}`);
+    if (buf) { const u8 = new Uint8Array(buf); memBytes.set(`ng:${id}`, u8); return u8; }
+    return null;
+  }
+
+  const srcDesc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src');
+  if (srcDesc && srcDesc.set) {
+    Object.defineProperty(HTMLMediaElement.prototype, 'src', {
+      configurable: true,
+      get: srcDesc.get,
+      set: function (val) {
+        const mainId = detectMainTrackId(val);
+        if (mainId && nongMap[`main:${mainId}`]) {
+          const cached = blobUrlCache.get(`main:${mainId}`);
+          if (cached) return srcDesc.set.call(this, cached);
+        }
+        if (mainId && SPINOFF_BY_ID[mainId] && !String(val || '').startsWith(SPINOFF_BASE)) {
+          return srcDesc.set.call(this, SPINOFF_BY_ID[mainId]);
+        }
+        return srcDesc.set.call(this, val);
+      }
+    });
+  }
+
+  const origXhrOpen = XMLHttpRequest.prototype.open;
+  const origXhrSend = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open = function (method, url) {
+    const spinoffId = detectSpinoffId(url);
+    const finalUrl = (spinoffId && SPINOFF_BY_ID[spinoffId] && !String(url || '').startsWith(SPINOFF_BASE)) ? SPINOFF_BY_ID[spinoffId] : url;
+    this.__nongUrl = finalUrl;
+    return origXhrOpen.apply(this, [method, finalUrl, ...Array.prototype.slice.call(arguments, 2)]);
+  };
+  XMLHttpRequest.prototype.send = function () {
+    const mainId = detectMainTrackId(this.__nongUrl);
+    if (mainId && nongMap[`main:${mainId}`] && memBytes.has(`main:${mainId}`)) {
+      const u8 = memBytes.get(`main:${mainId}`);
+      const xhr = this;
+      queueMicrotask(() => {
+        try {
+          const buf = u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength);
+          Object.defineProperty(xhr, 'readyState', { value: 4, configurable: true });
+          Object.defineProperty(xhr, 'status', { value: 200, configurable: true });
+          Object.defineProperty(xhr, 'response', { value: xhr.responseType === 'arraybuffer' ? buf : u8, configurable: true });
+          if (typeof xhr.onreadystatechange === 'function') xhr.onreadystatechange();
+          if (typeof xhr.onload === 'function') xhr.onload();
+        } catch (e) {}
+      });
+      return;
+    }
+    return origXhrSend.apply(this, arguments);
+  };
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    const rawUrl = typeof input === 'string' ? input : (input && input.url) || '';
+    const mainId = detectMainTrackId(rawUrl);
+
+    if (mainId) {
+      if (nongMap[`main:${mainId}`]) {
+        const u8 = await getMainNongBytes(mainId);
+        if (u8) return new Response(u8, { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
+      }
+      if (SPINOFF_BY_ID[mainId] && !rawUrl.startsWith(SPINOFF_BASE)) {
+        const exactUrl = SPINOFF_BY_ID[mainId];
+        const nextInput = typeof input === 'string' ? exactUrl : new Request(exactUrl, input);
+        return origFetch(nextInput, init);
+      }
+    }
+
+    const m = rawUrl.match(/(?:id=|\/audio\/download\/|ngfiles\.com\/(?:\d+\/)?)(\d{3,10})/i);
+    const id = m ? m[1] : null;
+    if (id && (nongMap[`ng:${id}`] || nongMap[id])) {
+      const target = nongMap[`ng:${id}`] || nongMap[id];
+      if (target.startsWith('idb:')) {
+        const u8 = await getNgNongBytes(id);
+        if (u8) return new Response(u8, { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
+      }
+    }
+    return origFetch(input, init);
+  };
+
+  function installFsOverride() {
+    if (typeof Module === 'undefined' || !Module.FS || Module.FS.__nongPatched) return;
+    const origReadFile = Module.FS.readFile.bind(Module.FS);
+    Module.FS.readFile = function (path, opts) {
+      const mainId = detectMainTrackId(path);
+      if (mainId && nongMap[`main:${mainId}`] && memBytes.has(`main:${mainId}`)) {
+        const u8 = memBytes.get(`main:${mainId}`);
+        return (opts && opts.encoding === 'utf8') ? new TextDecoder().decode(u8) : u8;
+      }
+      return origReadFile(path, opts);
+    };
+    Module.FS.__nongPatched = true;
+  }
+
+  async function removeSingleNong(key) {
+    if (key.startsWith('main:')) {
+      const id = key.slice('main:'.length);
+      memBytes.delete(`main:${id}`);
+      const prev = blobUrlCache.get(`main:${id}`);
+      if (prev) { try { URL.revokeObjectURL(prev); } catch (e) {} blobUrlCache.delete(`main:${id}`); }
+      await deleteIdbKey(`main_nong::${id}`);
+      for (const p of mainPathsForId(id)) await deleteIdbKey(p);
+    } else {
+      const id = key.startsWith('ng:') ? key.slice('ng:'.length) : key;
+      memBytes.delete(`ng:${id}`);
+      const prev = blobUrlCache.get(`ng:${id}`);
+      if (prev) { try { URL.revokeObjectURL(prev); } catch (e) {} blobUrlCache.delete(`ng:${id}`); }
+      await deleteIdbKey(`nong_song::${id}`);
+    }
+    delete nongMap[key];
+    delete nongMeta[key];
+    persistMaps();
+    renderYourNongs();
+    updateSpinoffPreview();
+  }
+
+  async function removeAllNongs() {
+    if (!confirm('Remove all NONGs and reset songs back to normal?')) return;
+    for (const k of Object.keys(nongMap)) await removeSingleNong(k);
+    location.reload();
+  }
+
+  function renderYourNongs() {
+    const q = (searchInput.value || '').trim().toLowerCase();
+    const entries = Object.keys(nongMap)
+      .filter(k => k.startsWith('main:') || k.startsWith('ng:'))
+      .map(k => {
+        const meta = nongMeta[k] || {};
+        const isMain = k.startsWith('main:');
+        const id = isMain ? k.slice('main:'.length) : k.slice('ng:'.length);
+        const track = isMain ? TRACK_BY_ID[id] : null;
+        return { key: k, id, type: isMain ? 'Main' : 'NG', label: meta.label || (track ? track.label : `NG ${id}`), fileName: meta.fileName || (track && track.file ? track.file : `${id}.mp3`) };
+      })
+      .filter(item => !q || item.id.toLowerCase().includes(q) || item.label.toLowerCase().includes(q) || item.fileName.toLowerCase().includes(q));
+    countEl.textContent = `${entries.length} NONG${entries.length === 1 ? '' : 's'}`;
+    listEl.innerHTML = '';
+    if (entries.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'padding:14px;text-align:center;color:#9ca3af;font-size:12px;border:1px dashed #333;border-radius:6px;';
+      empty.textContent = q ? 'No matching NONGs found.' : 'No NONGs set yet.';
+      listEl.appendChild(empty);
+      return;
+    }
+    entries.forEach(item => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:6px;border:1px solid #2e3444;background:#1a1b24;';
+      row.innerHTML = `<div style="min-width:0;flex:1;"><div style="font-size:13px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">[${item.type}] ${item.label}</div><div style="font-size:11px;color:#93c5fd;">ID: ${item.id} · ${item.fileName}</div></div>`;
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button'; delBtn.className = 'gd-jb-btn';
+      delBtn.style.cssText = 'padding:5px 10px;font-size:11px;border-color:#f59e0b;color:#fde68a;';
+      delBtn.textContent = 'Reset';
+      delBtn.addEventListener('click', () => removeSingleNong(item.key));
+      row.appendChild(delBtn);
+      listEl.appendChild(row);
+    });
+  }
+
+  function setTopTab(tab) {
+    const isPut = tab === 'put';
+    tabPutBtn.classList.toggle('active', isPut);
+    tabYoursBtn.classList.toggle('active', !isPut);
+    dropEl.style.display = isPut ? 'block' : 'none';
+    targetBox.style.display = isPut ? 'flex' : 'none';
+    yoursPane.style.display = isPut ? 'none' : 'flex';
+    if (!isPut) renderYourNongs();
+  }
+
+  function setFile(file) {
+    if (!file) return;
+    pendingFile = file; fileLabel.textContent = file.name; mainTouched = true;
+    updateSpinoffPreview(); refreshSubmitState();
+  }
+
+  function closeModal() {
+    modal.classList.remove('open'); pendingFile = null; mainTouched = false;
+    ngInput.value = ''; fileLabel.textContent = 'No file selected'; refreshSubmitState();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const jbBtn = document.getElementById('gd-btn-jukebox');
+    const popup = document.getElementById('gd-menu-popup');
+    if (jbBtn) {
+      jbBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); if (popup) popup.style.display = 'none';
+        modal.classList.add('open'); setTopTab('put'); modeNgBtn.click();
+      });
+    }
+  });
+
+  window.addEventListener('load', async () => {
+    installFsOverride();
+    for (const k of Object.keys(nongMap)) {
+      if (k.startsWith('main:')) await getMainNongBytes(k.slice('main:'.length));
+      else if (k.startsWith('ng:')) await getNgNongBytes(k.slice('ng:'.length));
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (modal && modal.classList.contains('open')) closeModal();
+    else if (tpModal && tpModal.classList.contains('open')) tpModal.classList.remove('open');
+  });
+
+  tabPutBtn.addEventListener('click', () => setTopTab('put'));
+  tabYoursBtn.addEventListener('click', () => setTopTab('yours'));
+  searchInput.addEventListener('input', renderYourNongs);
+  clearAllBtn.addEventListener('click', removeAllNongs);
+  dropEl.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => setFile(fileInput.files && fileInput.files[0]));
+  dropEl.addEventListener('dragover', (e) => { e.preventDefault(); dropEl.classList.add('dragover'); });
+  dropEl.addEventListener('dragleave', () => dropEl.classList.remove('dragover'));
+  dropEl.addEventListener('drop', (e) => { e.preventDefault(); dropEl.classList.remove('dragover'); setFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); });
+  modeMainBtn.addEventListener('click', () => { activeMode = 'main'; modeMainBtn.classList.add('active'); modeNgBtn.classList.remove('active'); mainPane.style.display = 'block'; ngPane.style.display = 'none'; mainTouched = true; updateSpinoffPreview(); refreshSubmitState(); });
+  modeNgBtn.addEventListener('click', () => { activeMode = 'ng'; modeNgBtn.classList.add('active'); modeMainBtn.classList.remove('active'); ngPane.style.display = 'block'; mainPane.style.display = 'none'; refreshSubmitState(); ngInput.focus(); });
+  mainSelect.addEventListener('change', () => { mainTouched = true; updateSpinoffPreview(); refreshSubmitState(); });
+  ngInput.addEventListener('input', refreshSubmitState);
+  document.getElementById('gd-jb-close').addEventListener('click', closeModal);
+  document.getElementById('gd-jb-cancel').addEventListener('click', closeModal);
+
+  submitBtn.addEventListener('click', async () => {
+    if (submitBtn.disabled || !pendingFile) return;
+    installFsOverride();
+    const bytes = new Uint8Array(await pendingFile.arrayBuffer());
+    const fileName = pendingFile.name;
+    if (activeMode === 'main') {
+      const targetId = mainSelect.value;
+      writeMainTrackToVfsAndDb(targetId, bytes, fileName);
+      closeModal();
+      if (typeof Module !== 'undefined' && typeof Module._gd_reload_song === 'function') { try { Module._gd_reload_song(Number(targetId) || 0); return; } catch (e) {} }
+      location.reload();
+      return;
+    }
+    const songId = ngInput.value.trim();
+    writeNgSongToVfsAndDb(songId, bytes, fileName);
+    closeModal();
+    if (typeof Module !== 'undefined' && typeof Module._gd_reload_song === 'function') { try { Module._gd_reload_song(Number(songId) || 0); return; } catch (e) {} }
+    location.reload();
+  });
+
+  updateSpinoffPreview();
 })();
 </script>
 </body>
