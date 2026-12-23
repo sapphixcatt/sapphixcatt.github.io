@@ -903,6 +903,9 @@
 
         function getCurrentPageUrl() {
             const loc = window.location;
+            if (loc.href.endsWith('/index_3.html')) {
+                return loc.href.slice(0, -'index_3.html'.length);
+            }
             if (loc.href.endsWith('/index_2.html')) {
                 return loc.href.slice(0, -'index_2.html'.length);
             }
@@ -972,18 +975,10 @@
             window.open('https://www.tiktok.com/@sapphix_catt', '_blank');
         });
 
-        const targetURLs = [
-            'unlocked-website/',
-            'unlocked-website1/',
-            'unlocked-website2/'
-        ];
-
-        function getRandomWebsite() {
-            return targetURLs[Math.floor(Math.random() * targetURLs.length)];
-        }
+        const targetURL = 'unlocked-website/';
 
         setupGDButton('playBtn', () => {
-            openCloaked(getRandomWebsite());
+            openCloaked(targetURL);
         });
     </script>
 
