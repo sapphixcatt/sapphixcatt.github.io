@@ -278,7 +278,7 @@ canvas {
   background: #5c3a1f;
   border-color: #d99b43;
 }
-#gd-jb-modal {
+#gd-jb-modal, #gd-sd-modal {
   display: none;
   position: fixed;
   inset: 0;
@@ -289,13 +289,25 @@ canvas {
   font-family: monospace;
   color: #fff;
 }
-#gd-jb-modal.open { display: flex; }
+#gd-jb-modal.open, #gd-sd-modal.open { display: flex; }
 .gd-jb-panel {
   width: min(92vw, 560px);
   max-height: 86vh;
   overflow-y: auto;
   background: #141418;
   border: 1px solid #3c4b64;
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gd-sd-panel {
+  width: min(92vw, 560px);
+  max-height: 86vh;
+  overflow-y: auto;
+  background: #141418;
+  border: 1px solid #6b4423;
   border-radius: 10px;
   padding: 16px;
   display: flex;
@@ -364,6 +376,109 @@ canvas {
   opacity: 1;
   cursor: pointer;
 }
+.gd-sd-search-row {
+  display: flex;
+  gap: 8px;
+}
+.gd-sd-search-btn {
+  background: #c2410c;
+  border: 1px solid #fb923c;
+  color: #fff;
+  padding: 9px 16px;
+  border-radius: 6px;
+  font-family: monospace;
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gd-sd-search-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.gd-sd-status {
+  font-size: 12px;
+  color: #9ca3af;
+}
+.gd-sd-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gd-sd-card {
+  background: #1c1c24;
+  border: 1px solid #4b3a2e;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gd-sd-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.gd-sd-title {
+  font-size: 15px;
+  font-weight: bold;
+  color: #fff;
+  word-break: break-word;
+}
+.gd-sd-author {
+  font-size: 12px;
+  color: #fdba74;
+  margin-top: 3px;
+}
+.gd-sd-source {
+  font-size: 10px;
+  color: #94a3b8;
+  background: #11131a;
+  border: 1px solid #2e3444;
+  border-radius: 4px;
+  padding: 3px 6px;
+  white-space: nowrap;
+}
+.gd-sd-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid #2c2c38;
+  padding-top: 8px;
+  flex-wrap: wrap;
+}
+.gd-sd-size {
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.gd-sd-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.gd-sd-preview-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #fb923c;
+  background: #431407;
+  color: #ffedd5;
+  font-family: monospace;
+  font-size: 12px;
+  cursor: pointer;
+}
+.gd-sd-dl-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #fb923c;
+  background: #ea580c;
+  color: #fff;
+  font-family: monospace;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+}
 </style>
 </head>
 
@@ -393,6 +508,22 @@ canvas {
       </div>
       <button type="button" id="gd-tp-apply" class="gd-tp-btn primary">Apply / Unapply (0)</button>
     </div>
+  </div>
+</div>
+
+<div id="gd-sd-modal" role="dialog" aria-label="Song Downloader">
+  <div class="gd-sd-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="color:#fb923c;font-size:15px;">Song Downloader</strong>
+      <button type="button" id="gd-sd-close" class="gd-jb-btn">Close</button>
+    </div>
+    <div class="gd-sd-search-row">
+      <input type="text" id="gd-sd-input" class="gd-jb-input" placeholder="Enter Song ID (e.g. 803223, 10007220)...">
+      <button type="button" id="gd-sd-search-btn" class="gd-sd-search-btn">Search</button>
+    </div>
+    <div id="gd-sd-status" class="gd-sd-status">Enter a Geometry Dash / Newgrounds Song ID to search all song hosts.</div>
+    <div id="gd-sd-results" class="gd-sd-results"></div>
+    <audio id="gd-sd-audio" preload="none" style="display:none;"></audio>
   </div>
 </div>
 
@@ -434,6 +565,7 @@ canvas {
     <div id="gd-btn-download" style="padding: 10px 12px; color: #fff; cursor: pointer; border-radius: 4px; font-size: 13px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Download Game Progress & Local Levels</div>
     <div id="gd-btn-import" style="padding: 10px 12px; color: #fff; cursor: pointer; border-radius: 4px; font-size: 13px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Import CCGameManager.dat/CCLocalLevels.dat</div>
     <div id="gd-btn-import-tp" style="padding: 10px 12px; color: #fff; cursor: pointer; border-radius: 4px; font-size: 13px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Import Texturepack (zip)</div>
+    <div id="gd-btn-song-downloader" style="padding: 10px 12px; color: #fb923c; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Song Downloader</div>
     <div id="gd-btn-jukebox" style="padding: 10px 12px; color: #60a5fa; cursor: pointer; border-radius: 4px; font-size: 13px; font-weight: bold;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Jukebox (NONG)</div>
     <div id="gd-btn-open-packs" style="padding: 10px 12px; color: #6ee7b7; cursor: pointer; border-radius: 4px; font-size: 13px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Texture Packs</div>
     <div id="gd-btn-revert-tp" style="padding: 10px 12px; color: #ffd166; cursor: pointer; border-radius: 4px; font-size: 13px;" onmouseover="this.style.background='#333'" onmouseout="this.style.background='transparent'">Revert Textures (If Changed)</div>
@@ -698,15 +830,17 @@ function openSaveDB(callback) {
     req.onerror = function (e) { callback(e, null); };
   } catch (e) { callback(e, null); }
 }
-function syncFilesToDB(filePath, data) {
-  if (isRestoring) return;
+function syncFilesToDB(filePath, data, onDone) {
+  if (isRestoring) { if (typeof onDone === 'function') onDone(); return; }
   openSaveDB((err, db) => {
-    if (err || !db) return;
+    if (err || !db) { if (typeof onDone === 'function') onDone(); return; }
     try {
       var tx = db.transaction('files', 'readwrite');
       var buf = (data && data.buffer && data.byteLength !== undefined) ? data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) : data;
       if (buf) tx.objectStore('files').put(buf, filePath);
-    } catch (e) {}
+      tx.oncomplete = function () { if (typeof onDone === 'function') onDone(); };
+      tx.onerror = function () { if (typeof onDone === 'function') onDone(); };
+    } catch (e) { if (typeof onDone === 'function') onDone(); }
   });
 }
 function ensureFsDir(fullFilePath) {
@@ -719,20 +853,58 @@ function writeFileEverywhere(relPath, uint8Data) {
   if (!clean) return;
   ['/Resources/' + clean, '/' + clean].forEach(targetPath => { try { ensureFsDir(targetPath); Module.FS.writeFile(targetPath, uint8Data); } catch (e) {} });
 }
-function saveFS() {
-  if (!window.__gdRuntimeReady || typeof Module === 'undefined' || isSyncing || isRestoring) return;
+function saveFS(onComplete) {
+  const finish = () => { if (typeof onComplete === 'function') onComplete(); };
+  if (!window.__gdRuntimeReady || typeof Module === 'undefined' || isSyncing || isRestoring) { finish(); return; }
   isSyncing = true;
+  let pendingDbWrites = 0;
+  let fsSyncDone = false;
+  let dbDone = false;
+  const checkComplete = () => {
+    if (fsSyncDone && dbDone) {
+      isSyncing = false;
+      finish();
+    }
+  };
   try {
     if (typeof Module._gd_request_save === 'function') Module._gd_request_save();
     else if (typeof Module._saveGame === 'function') Module._saveGame();
     if (Module.FS) {
+      const candidates = [];
       ['CCGameManager.dat', 'CCLocalLevels.dat'].forEach(filename => {
-        ['/Resources/' + filename, '/' + filename, '/AppData/' + filename].forEach(p => { try { var data = Module.FS.readFile(p); if (data && data.length) syncFilesToDB(filename, data); } catch(e) {} });
+        ['/Resources/' + filename, '/' + filename, '/AppData/' + filename].forEach(p => {
+          try {
+            var data = Module.FS.readFile(p);
+            if (data && data.length) candidates.push({ filename, data });
+          } catch (e) {}
+        });
       });
-      if (Module.FS.syncfs) Module.FS.syncfs(false, () => { isSyncing = false; });
-      else isSyncing = false;
-    } else isSyncing = false;
-  } catch (e) { isSyncing = false; }
+      if (candidates.length > 0) {
+        pendingDbWrites = candidates.length;
+        candidates.forEach(item => {
+          syncFilesToDB(item.filename, item.data, () => {
+            pendingDbWrites -= 1;
+            if (pendingDbWrites <= 0) { dbDone = true; checkComplete(); }
+          });
+        });
+      } else {
+        dbDone = true;
+      }
+      if (Module.FS.syncfs) {
+        Module.FS.syncfs(false, () => { fsSyncDone = true; checkComplete(); });
+      } else {
+        fsSyncDone = true;
+        checkComplete();
+      }
+    } else {
+      fsSyncDone = true;
+      dbDone = true;
+      checkComplete();
+    }
+  } catch (e) {
+    isSyncing = false;
+    finish();
+  }
 }
 function normalizeTpEntryPath(entryName) {
   var p = String(entryName || '').replace(/\\/g, '/').replace(/^\/+/, '');
@@ -763,12 +935,7 @@ function findZipEntryByBasename(zip, targetBaseLower) {
 
 async function parseZipPackMeta(zip, fallbackFile) {
   const cleanName = String(fallbackFile || 'pack.zip').replace(/\.zip$/i, '');
-  const meta = {
-    name: cleanName,
-    author: '',
-    textureldr: '',
-    iconUrl: ''
-  };
+  const meta = { name: cleanName, author: '', textureldr: '', iconUrl: '' };
   const jsonEntry = findZipEntryByBasename(zip, 'pack.json');
   if (jsonEntry) {
     try {
@@ -856,9 +1023,11 @@ async function applyTextureEntries(entries, skippedCount, reloadAfter) {
         });
       }
     }
-    saveFS();
-    alert("Applied " + expanded.length + " texture/plist file(s). Reloading...");
-    if (reloadAfter !== false) location.reload();
+    isRestoring = false;
+    saveFS(() => {
+      alert("Applied " + expanded.length + " texture/plist file(s). Reloading...");
+      if (reloadAfter !== false) location.reload();
+    });
   });
 }
 async function applyZipBuffers(buffers, reloadAfter) {
@@ -888,32 +1057,14 @@ const tpZipBufferCache = new Map();
 let tpSearchQuery = '';
 let tpDraggingKey = null;
 
-function packKey(p, idx) {
-  return String(p.key || p.id || p.slug || p.file || p.name || idx);
-}
+function packKey(p, idx) { return String(p.key || p.id || p.slug || p.file || p.name || idx); }
 function normalizePackEntry(raw, idx) {
   if (typeof raw === 'string') {
     const clean = raw.split('/').pop();
-    return {
-      key: clean,
-      name: clean.replace(/\.zip$/i, ''),
-      author: '',
-      textureldr: '',
-      file: clean,
-      url: /^https?:\/\//i.test(raw) || raw.startsWith('/') ? encodeURI(raw) : `${PACKS_DIR_URL_2209}/${encodeURIComponent(raw)}`,
-      icon: ''
-    };
+    return { key: clean, name: clean.replace(/\.zip$/i, ''), author: '', textureldr: '', file: clean, url: /^https?:\/\//i.test(raw) || raw.startsWith('/') ? encodeURI(raw) : `${PACKS_DIR_URL_2209}/${encodeURIComponent(raw)}`, icon: '' };
   }
   const file = String(raw.file || raw.filename || raw.zip || `${raw.name || 'pack'}.zip`);
-  return {
-    key: packKey(raw, idx),
-    name: String(raw.name || raw.title || file.replace(/\.zip$/i, '')),
-    author: String(raw.author || ''),
-    textureldr: String(raw.textureldr || ''),
-    file,
-    url: raw.url ? encodeURI(raw.url) : (/^https?:\/\//i.test(file) || file.startsWith('/') ? encodeURI(file) : `${PACKS_DIR_URL_2209}/${encodeURIComponent(file)}`),
-    icon: ''
-  };
+  return { key: packKey(raw, idx), name: String(raw.name || raw.title || file.replace(/\.zip$/i, '')), author: String(raw.author || ''), textureldr: String(raw.textureldr || ''), file, url: raw.url ? encodeURI(raw.url) : (/^https?:\/\//i.test(file) || file.startsWith('/') ? encodeURI(file) : `${PACKS_DIR_URL_2209}/${encodeURIComponent(file)}`), icon: '' };
 }
 function updateTpFooter() {
   const applyBtn = document.getElementById('gd-tp-apply');
@@ -933,20 +1084,13 @@ function renderPacksList() {
     items = selectedOrderKeys.map(k => byKey.get(k)).filter(Boolean);
   }
   if (q) {
-    items = items.filter(p =>
-      p.name.toLowerCase().includes(q) ||
-      p.author.toLowerCase().includes(q) ||
-      p.textureldr.toLowerCase().includes(q) ||
-      p.file.toLowerCase().includes(q)
-    );
+    items = items.filter(p => p.name.toLowerCase().includes(q) || p.author.toLowerCase().includes(q) || p.textureldr.toLowerCase().includes(q) || p.file.toLowerCase().includes(q));
   }
   list.innerHTML = '';
   if (items.length === 0) {
     const empty = document.createElement('div');
     empty.style.cssText = 'padding:18px;text-align:center;color:#9ca3af;font-size:12px;border:1px dashed #333;border-radius:8px;';
-    empty.textContent = catalogLoadedOnce
-      ? (activeTpTab === 'order' ? 'No packs in Texture Order yet.' : 'No matching texture packs found.')
-      : `Checking ${PACKS_DIR_URL_2209}/...`;
+    empty.textContent = catalogLoadedOnce ? (activeTpTab === 'order' ? 'No packs in Texture Order yet.' : 'No matching texture packs found.') : `Checking ${PACKS_DIR_URL_2209}/...`;
     list.appendChild(empty);
     updateTpFooter();
     return;
@@ -1097,7 +1241,7 @@ document.addEventListener('DOMContentLoaded', () => {
   btn.addEventListener('click', e => { e.stopPropagation(); popup.style.display = popup.style.display === 'block' ? 'none' : 'block'; });
   document.addEventListener('click', () => { popup.style.display = 'none'; });
   popup.addEventListener('click', e => { e.stopPropagation(); });
-  document.getElementById('gd-btn-save').addEventListener('click', () => { saveFS(); alert('Progress saved!'); popup.style.display = 'none'; });
+  document.getElementById('gd-btn-save').addEventListener('click', () => { saveFS(() => alert('Progress saved!')); popup.style.display = 'none'; });
   document.getElementById('gd-btn-import-tp').addEventListener('click', () => { popup.style.display = 'none'; document.getElementById('gd-tp-input').click(); });
   document.getElementById('gd-tp-input').addEventListener('change', async function(e) { const file = e.target.files && e.target.files[0]; this.value = ''; if (file) await applyTexturePackZip(file); });
   document.getElementById('gd-btn-open-packs').addEventListener('click', () => { popup.style.display = 'none'; if (modal) modal.classList.add('open'); renderPacksList(); loadPacksCatalog(); });
@@ -1268,7 +1412,7 @@ window.addEventListener('load', gdStartAuto);
     }
   }
   window.addEventListener('click', e => {
-    if (isFormField(e.target) || (e.target && e.target.closest && e.target.closest('#gd-jb-modal, #gd-tp-modal, #gd-menu-container'))) return;
+    if (isFormField(e.target) || (e.target && e.target.closest && e.target.closest('#gd-sd-modal, #gd-jb-modal, #gd-tp-modal, #gd-menu-container'))) return;
     if (el) el.focus();
   });
   window.addEventListener('mousedown', e => {
@@ -1312,6 +1456,313 @@ window.addEventListener('load', gdStartAuto);
   window.addEventListener('keydown', e => keyEvent(e, true));
   window.addEventListener('keyup', e => keyEvent(e, false));
   el.addEventListener('contextmenu', e => e.preventDefault());
+})();
+</script>
+
+<script>
+(function () {
+  const WORKER_URL = 'https://gdworker.jamesx768.workers.dev';
+  const modal = document.getElementById('gd-sd-modal');
+  const openBtn = document.getElementById('gd-btn-song-downloader');
+  const closeBtn = document.getElementById('gd-sd-close');
+  const inputEl = document.getElementById('gd-sd-input');
+  const searchBtn = document.getElementById('gd-sd-search-btn');
+  const statusEl = document.getElementById('gd-sd-status');
+  const resultsEl = document.getElementById('gd-sd-results');
+  const audioEl = document.getElementById('gd-sd-audio');
+  const popup = document.getElementById('gd-menu-popup');
+
+  let activePreviewBtn = null;
+
+  function stopPreview() {
+    try {
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      audioEl.removeAttribute('src');
+    } catch (e) {}
+    if (activePreviewBtn) {
+      activePreviewBtn.textContent = '▶ Preview';
+      activePreviewBtn = null;
+    }
+    if (typeof window.GDSetGameAudioMutedForPreview === 'function') window.GDSetGameAudioMutedForPreview(false);
+  }
+
+  
+  function restartGameNow() {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('_gd_restart', String(Date.now()));
+      window.location.replace(url.toString());
+    } catch (e) {
+      window.restartGameNow();
+    }
+  }
+
+  function closeModal() {
+    stopPreview();
+    modal.classList.remove('open');
+  }
+
+  function proxyUrl(rawUrl) {
+    return `${WORKER_URL}/${rawUrl}`;
+  }
+
+  function parseRobTopSongInfo(text) {
+    if (!text || text === '-1' || text === '-2' || !text.includes('~|~')) return null;
+    const parts = text.trim().split('~|~');
+    const map = {};
+    for (let i = 0; i + 1 < parts.length; i += 2) map[parts[i]] = parts[i + 1];
+    const id = map['1'] || '';
+    const name = map['2'] || `Song ${id}`;
+    const author = map['4'] || 'Unknown Author';
+    const sizeMb = map['5'];
+    let downloadUrl = map['10'] ? decodeURIComponent(map['10']) : '';
+    if (downloadUrl === 'CUSTOMURL') downloadUrl = '';
+    if (!map['2'] && !downloadUrl) return null;
+    return {
+      id,
+      name,
+      author,
+      size: sizeMb ? `${Number(sizeMb).toFixed(2)} MB` : 'Unknown size',
+      downloadUrl,
+      source: downloadUrl.includes('ngfiles.com')
+        ? 'audio.ngfiles.com'
+        : (downloadUrl.includes('b-cdn.net') ? 'GD Music Library' : 'Boomlings GD')
+    };
+  }
+
+  function formatBytes(bytes) {
+    const n = Number(bytes);
+    if (!n || Number.isNaN(n) || n <= 0) return null;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  async function probeAudioHost(url, sourceLabel, fallbackName, fallbackAuthor, songId) {
+    try {
+      const controller = new AbortController();
+      const tid = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch(proxyUrl(url), { method: 'HEAD', signal: controller.signal });
+      clearTimeout(tid);
+      if (!res.ok) return null;
+      const ctype = String(res.headers.get('content-type') || '').toLowerCase();
+      if (ctype.includes('text/html') || ctype.includes('text/plain')) return null;
+      return {
+        id: songId,
+        name: fallbackName,
+        author: fallbackAuthor,
+        size: formatBytes(res.headers.get('content-length')) || 'Unknown size',
+        downloadUrl: url,
+        source: sourceLabel
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function fetchSongBytes(rawUrl) {
+    const res = await fetch(proxyUrl(rawUrl));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const buf = await res.arrayBuffer();
+    if (!buf || buf.byteLength < 1024) throw new Error('Empty or invalid audio response');
+    return buf;
+  }
+
+  function renderResults(matches) {
+    resultsEl.innerHTML = '';
+    if (!matches.length) {
+      resultsEl.innerHTML = '<div style="padding:14px;text-align:center;color:#9ca3af;font-size:12px;border:1px dashed #444;border-radius:6px;">No matching song found on any GD song host.</div>';
+      return;
+    }
+
+    matches.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'gd-sd-card';
+
+      const top = document.createElement('div');
+      top.className = 'gd-sd-card-top';
+      top.innerHTML = `
+        <div style="min-width:0;">
+          <div class="gd-sd-title">${item.name}</div>
+          <div class="gd-sd-author">${item.author}</div>
+        </div>
+        <div class="gd-sd-source">${item.source}</div>
+      `;
+
+      const bottom = document.createElement('div');
+      bottom.className = 'gd-sd-card-bottom';
+
+      const sizeEl = document.createElement('div');
+      sizeEl.className = 'gd-sd-size';
+      sizeEl.textContent = item.size;
+
+      const controls = document.createElement('div');
+      controls.className = 'gd-sd-controls';
+
+      const previewBtn = document.createElement('button');
+      previewBtn.type = 'button';
+      previewBtn.className = 'gd-sd-preview-btn';
+      previewBtn.textContent = '▶ Preview';
+      previewBtn.addEventListener('click', () => {
+        const streamUrl = proxyUrl(item.downloadUrl);
+        if (activePreviewBtn === previewBtn && !audioEl.paused) {
+          stopPreview();
+          return;
+        }
+        stopPreview();
+        activePreviewBtn = previewBtn;
+        previewBtn.textContent = '■ Stop';
+        if (typeof window.GDSetGameAudioMutedForPreview === 'function') window.GDSetGameAudioMutedForPreview(true);
+        audioEl.src = streamUrl;
+        audioEl.play().catch(() => {
+          statusEl.textContent = 'Could not preview audio from ' + item.source;
+          stopPreview();
+        });
+      });
+
+      const installBtn = document.createElement('button');
+      installBtn.type = 'button';
+      installBtn.className = 'gd-sd-dl-btn';
+      installBtn.textContent = 'Install In-Game';
+      installBtn.addEventListener('click', async () => {
+        if (typeof window.GDJukeboxInjectSong !== 'function') {
+          statusEl.textContent = 'Jukebox bridge is not ready yet.';
+          return;
+        }
+        const prev = installBtn.textContent;
+        installBtn.disabled = true;
+        installBtn.textContent = 'Saving & Restarting...';
+        stopPreview();
+        try {
+          const buf = await fetchSongBytes(item.downloadUrl);
+          const ext = item.downloadUrl.toLowerCase().includes('.ogg') ? '.ogg' : '.mp3';
+          const fileName = `${item.id}_${item.name.replace(/[^a-z0-9_\- ]+/gi, '_')}${ext}`;
+          await window.GDJukeboxInjectSong(item.id, buf, fileName, {
+            label: `${item.name} — ${item.author}`,
+            source: item.source
+          });
+          await new Promise(resolve => {
+            if (typeof saveFS === 'function') saveFS(resolve);
+            else resolve();
+          });
+          restartGameNow();
+        } catch (e) {
+          statusEl.textContent = 'In-game install failed: ' + (e.message || e);
+          installBtn.textContent = prev;
+          installBtn.disabled = false;
+        }
+      });
+
+      const dlBtn = document.createElement('button');
+      dlBtn.type = 'button';
+      dlBtn.className = 'gd-jb-btn';
+      dlBtn.textContent = 'Save File';
+      dlBtn.addEventListener('click', async () => {
+        const prev = dlBtn.textContent;
+        dlBtn.disabled = true;
+        dlBtn.textContent = 'Saving...';
+        try {
+          const buf = await fetchSongBytes(item.downloadUrl);
+          const ext = item.downloadUrl.toLowerCase().includes('.ogg') ? '.ogg' : '.mp3';
+          const safeName = `${item.id || 'song'}_${(item.name || 'track').replace(/[^a-z0-9_\- ]+/gi, '_')}${ext}`;
+          const blob = new Blob([buf], { type: ext === '.ogg' ? 'audio/ogg' : 'audio/mpeg' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = safeName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+          statusEl.textContent = `Downloaded ${safeName}`;
+        } catch (e) {
+          statusEl.textContent = 'Download failed: ' + (e.message || e);
+        } finally {
+          dlBtn.disabled = false;
+          dlBtn.textContent = prev;
+        }
+      });
+
+      controls.appendChild(previewBtn);
+      controls.appendChild(installBtn);
+      controls.appendChild(dlBtn);
+      bottom.appendChild(sizeEl);
+      bottom.appendChild(controls);
+
+      card.appendChild(top);
+      card.appendChild(bottom);
+      resultsEl.appendChild(card);
+    });
+  }
+
+  audioEl.addEventListener('ended', stopPreview);
+  audioEl.addEventListener('pause', () => { if (!audioEl.src || audioEl.ended) stopPreview(); });
+  audioEl.addEventListener('error', stopPreview);
+
+  async function searchSong() {
+    const songId = (inputEl.value || '').trim();
+    if (!/^\d+$/.test(songId)) {
+      statusEl.textContent = 'Please enter a valid numeric Song ID.';
+      return;
+    }
+    stopPreview();
+    searchBtn.disabled = true;
+    resultsEl.innerHTML = '';
+    statusEl.textContent = `Searching all GD song hosts for ID ${songId}...`;
+
+    const matches = [];
+    const seenUrls = new Set();
+    const addMatch = (m) => {
+      if (!m || !m.downloadUrl) return;
+      const k = m.downloadUrl.toLowerCase();
+      if (seenUrls.has(k)) return;
+      seenUrls.add(k);
+      matches.push(m);
+    };
+
+    try {
+      const infoRes = await fetch(proxyUrl('https://www.boomlings.com/database/getGJSongInfo.php'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `songID=${encodeURIComponent(songId)}&secret=Wmfd2893gb7`
+      });
+      if (infoRes.ok) {
+        const parsed = parseRobTopSongInfo(await infoRes.text());
+        if (parsed && parsed.downloadUrl) addMatch(parsed);
+      }
+    } catch (e) {}
+
+    const baseName = matches[0] ? matches[0].name : `Song ${songId}`;
+    const baseAuthor = matches[0] ? matches[0].author : 'Unknown Author';
+
+    const extra = await Promise.all([
+      probeAudioHost(`https://audio.ngfiles.com/${songId}.mp3`, 'audio.ngfiles.com', baseName, baseAuthor, songId),
+      probeAudioHost(`https://geometrydashfiles.b-cdn.net/music/${songId}.ogg`, 'GD Music Library', baseName, baseAuthor, songId),
+      probeAudioHost(`https://www.newgrounds.com/audio/download/${songId}`, 'Newgrounds Audio', baseName, baseAuthor, songId)
+    ]);
+    extra.forEach(addMatch);
+
+    statusEl.textContent = matches.length
+      ? `Found ${matches.length} match${matches.length === 1 ? '' : 'es'} for Song ID ${songId}.`
+      : `No matches found for Song ID ${songId}.`;
+    renderResults(matches);
+    searchBtn.disabled = false;
+  }
+
+  if (openBtn) {
+    openBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (popup) popup.style.display = 'none';
+      modal.classList.add('open');
+      setTimeout(() => inputEl.focus(), 50);
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  if (searchBtn) searchBtn.addEventListener('click', searchSong);
+  if (inputEl) inputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') searchSong(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && modal.classList.contains('open')) closeModal();
+  });
 })();
 </script>
 
@@ -1494,35 +1945,52 @@ window.addEventListener('load', gdStartAuto);
     return paths;
   }
 
-  function writeMainTrackToVfsAndDb(trackId, bytes, fileName) {
+  function writeMainTrackToVfsAndDb(trackId, bytes, fileName, onDone) {
     const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
     memBytes.set(`main:${trackId}`, u8);
     const t = TRACK_BY_ID[String(trackId)];
     if (typeof writeFileEverywhere === 'function') {
       [`track_${trackId}.mp3`, `main_${trackId}.mp3`, `songs/track_${trackId}.mp3`].forEach(p => writeFileEverywhere(p, u8));
     }
-    if (typeof syncFilesToDB === 'function') syncFilesToDB(`main_nong::${trackId}`, u8);
     const prev = blobUrlCache.get(`main:${trackId}`);
     if (prev) { try { URL.revokeObjectURL(prev); } catch (e) {} }
     blobUrlCache.set(`main:${trackId}`, URL.createObjectURL(new Blob([u8], { type: 'audio/mpeg' })));
     nongMap[`main:${trackId}`] = `idb:main:${trackId}`;
     nongMeta[`main:${trackId}`] = { key: `main:${trackId}`, type: 'main', id: String(trackId), label: t ? t.label : `Main ${trackId}`, fileName: fileName || (t && t.file) || `track_${trackId}.mp3` };
     persistMaps();
+    if (typeof syncFilesToDB === 'function') syncFilesToDB(`main_nong::${trackId}`, u8, onDone);
+    else if (typeof onDone === 'function') onDone();
   }
 
-  function writeNgSongToVfsAndDb(songId, bytes, fileName) {
+  function writeNgSongToVfsAndDb(songId, bytes, fileName, onDone) {
     const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
     memBytes.set(`ng:${songId}`, u8);
     const name = `${songId}.mp3`;
     if (typeof writeFileEverywhere === 'function') { writeFileEverywhere(`songs/${name}`, u8); writeFileEverywhere(name, u8); }
-    if (typeof syncFilesToDB === 'function') syncFilesToDB(`nong_song::${songId}`, u8);
     const prev = blobUrlCache.get(`ng:${songId}`);
     if (prev) { try { URL.revokeObjectURL(prev); } catch (e) {} }
     blobUrlCache.set(`ng:${songId}`, URL.createObjectURL(new Blob([u8], { type: 'audio/mpeg' })));
     nongMap[`ng:${songId}`] = `idb:${songId}`;
     nongMeta[`ng:${songId}`] = { key: `ng:${songId}`, type: 'ng', id: String(songId), label: `NG ${songId}`, fileName: fileName || name };
     persistMaps();
+    if (typeof syncFilesToDB === 'function') syncFilesToDB(`nong_song::${songId}`, u8, onDone);
+    else if (typeof onDone === 'function') onDone();
   }
+
+  window.GDJukeboxInjectSong = async function (songId, arrayBuffer, fileName, extraMeta) {
+    const id = String(songId || '').trim();
+    if (!/^\d+$/.test(id)) throw new Error('Invalid Song ID');
+    installFsOverride();
+    const u8 = arrayBuffer instanceof Uint8Array ? arrayBuffer : new Uint8Array(arrayBuffer);
+    await new Promise(resolve => writeNgSongToVfsAndDb(id, u8, fileName || `${id}.mp3`, resolve));
+    if (extraMeta && nongMeta[`ng:${id}`]) {
+      nongMeta[`ng:${id}`] = Object.assign({}, nongMeta[`ng:${id}`], {
+        label: extraMeta.label || nongMeta[`ng:${id}`].label,
+        source: extraMeta.source || ''
+      });
+      persistMaps();
+    }
+  };
 
   function detectSpinoffId(rawUrl) {
     const lower = String(rawUrl || '').toLowerCase();
@@ -1670,7 +2138,7 @@ window.addEventListener('load', gdStartAuto);
   async function removeAllNongs() {
     if (!confirm('Remove all NONGs and reset songs back to normal?')) return;
     for (const k of Object.keys(nongMap)) await removeSingleNong(k);
-    location.reload();
+    restartGameNow();
   }
 
   function renderYourNongs() {
@@ -1772,26 +2240,136 @@ window.addEventListener('load', gdStartAuto);
 
   submitBtn.addEventListener('click', async () => {
     if (submitBtn.disabled || !pendingFile) return;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Saving & Restarting...';
     installFsOverride();
     const bytes = new Uint8Array(await pendingFile.arrayBuffer());
     const fileName = pendingFile.name;
+    const finishAndReload = () => {
+      closeModal();
+      if (typeof saveFS === 'function') saveFS(() => location.reload());
+      else restartGameNow();
+    };
     if (activeMode === 'main') {
       const targetId = mainSelect.value;
-      writeMainTrackToVfsAndDb(targetId, bytes, fileName);
-      closeModal();
-      if (typeof Module !== 'undefined' && typeof Module._gd_reload_song === 'function') { try { Module._gd_reload_song(Number(targetId) || 0); return; } catch (e) {} }
-      location.reload();
+      writeMainTrackToVfsAndDb(targetId, bytes, fileName, finishAndReload);
       return;
     }
     const songId = ngInput.value.trim();
-    writeNgSongToVfsAndDb(songId, bytes, fileName);
-    closeModal();
-    if (typeof Module !== 'undefined' && typeof Module._gd_reload_song === 'function') { try { Module._gd_reload_song(Number(songId) || 0); return; } catch (e) {} }
-    location.reload();
+    writeNgSongToVfsAndDb(songId, bytes, fileName, finishAndReload);
   });
 
   updateSpinoffPreview();
 })();
 </script>
+
+<script>
+(function () {
+  if (window.__gdGameAudioMuteHooked) return;
+  window.__gdGameAudioMuteHooked = true;
+
+  const trackedContexts = new Set();
+  const trackedMedia = new Set();
+  const savedCtxVolumes = new WeakMap();
+  const savedMediaVolumes = new WeakMap();
+  let gdMutedForPreview = false;
+
+  function registerAudioContext(ctx) {
+    if (!ctx || typeof ctx !== 'object') return;
+    trackedContexts.add(ctx);
+    if (gdMutedForPreview && typeof ctx.suspend === 'function') {
+      ctx.suspend().catch(function () {});
+    }
+  }
+
+  const OrigAudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (OrigAudioCtx && !OrigAudioCtx.__gdWrapped) {
+    function WrappedAudioContext() {
+      const args = Array.prototype.slice.call(arguments);
+      const ctx = new (Function.prototype.bind.apply(OrigAudioCtx, [null].concat(args)))();
+      registerAudioContext(ctx);
+      return ctx;
+    }
+    WrappedAudioContext.prototype = OrigAudioCtx.prototype;
+    WrappedAudioContext.__gdWrapped = true;
+    window.AudioContext = WrappedAudioContext;
+    if (window.webkitAudioContext) window.webkitAudioContext = WrappedAudioContext;
+  }
+
+  if (typeof AudioContext !== 'undefined' && AudioContext.prototype && !AudioContext.prototype.__gdResumeHooked) {
+    const origResume = AudioContext.prototype.resume;
+    AudioContext.prototype.resume = function () {
+      registerAudioContext(this);
+      if (gdMutedForPreview) return Promise.resolve();
+      return origResume.apply(this, arguments);
+    };
+    AudioContext.prototype.__gdResumeHooked = true;
+  }
+
+  const origCreateElement = document.createElement.bind(document);
+  document.createElement = function (tagName) {
+    const el = origCreateElement.apply(document, arguments);
+    if (String(tagName || '').toLowerCase() === 'audio' && el.id !== 'gd-sd-audio') {
+      trackedMedia.add(el);
+      if (gdMutedForPreview) {
+        savedMediaVolumes.set(el, el.muted);
+        el.muted = true;
+      }
+    }
+    return el;
+  };
+
+  window.GDSetGameAudioMutedForPreview = function (mute) {
+    const shouldMute = Boolean(mute);
+    if (shouldMute === gdMutedForPreview) return;
+    gdMutedForPreview = shouldMute;
+
+    trackedContexts.forEach(function (ctx) {
+      try {
+        if (shouldMute) {
+          if (typeof ctx.suspend === 'function') ctx.suspend().catch(function () {});
+        } else {
+          if (typeof ctx.resume === 'function') ctx.resume().catch(function () {});
+        }
+      } catch (e) {}
+    });
+
+    document.querySelectorAll('audio, video').forEach(function (media) {
+      if (!media || media.id === 'gd-sd-audio') return;
+      try {
+        if (shouldMute) {
+          if (!savedMediaVolumes.has(media)) savedMediaVolumes.set(media, Boolean(media.muted));
+          media.muted = true;
+        } else {
+          const prevMuted = savedMediaVolumes.has(media) ? savedMediaVolumes.get(media) : false;
+          media.muted = prevMuted;
+        }
+      } catch (e) {}
+    });
+
+    trackedMedia.forEach(function (media) {
+      if (!media || media.id === 'gd-sd-audio') return;
+      try {
+        if (shouldMute) {
+          if (!savedMediaVolumes.has(media)) savedMediaVolumes.set(media, Boolean(media.muted));
+          media.muted = true;
+        } else {
+          const prevMuted = savedMediaVolumes.has(media) ? savedMediaVolumes.get(media) : false;
+          media.muted = prevMuted;
+        }
+      } catch (e) {}
+    });
+
+    if (typeof Module !== 'undefined' && Module.SDL2 && Module.SDL2.audioContext) {
+      registerAudioContext(Module.SDL2.audioContext);
+      try {
+        if (shouldMute && Module.SDL2.audioContext.suspend) Module.SDL2.audioContext.suspend().catch(function () {});
+        else if (!shouldMute && Module.SDL2.audioContext.resume) Module.SDL2.audioContext.resume().catch(function () {});
+      } catch (e) {}
+    }
+  };
+})();
+</script>
+
 </body>
 </html>
