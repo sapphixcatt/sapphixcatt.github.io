@@ -1,98 +1,79 @@
 # SapphixCatt's Websites
-A website that i vibe coded using Gemini
 
-*i was too lazy to learn coding lol*
+A Geometry Dash-inspired web hub vibe-coded with Gemini.
 
-## Main page
-![Alt text](readme-images/mainwebsite.png)
-This is a Geometry Dash-style site as you can see here
+*I was too lazy to learn coding lol.*
 
-## My Socials
-[Discord](https://discord.com/invite/dmbHpgGBsT)
+## Main Page
 
-[YouTube](https://www.youtube.com/@SapphixCatt)
+![SapphixCatt main page](readme-images/mainwebsite.png)
 
-[Twitch](https://www.twitch.tv/sapphixcatt)
+Geometry Dash-style landing page with quick links to web ports, games, tools, and settings.
 
-[TikTok](https://www.tiktok.com/@sapphix_catt)
+## Socials
+
+- [Discord](https://discord.com/invite/dmbHpgGBsT)
+- [YouTube](https://www.youtube.com/@SapphixCatt)
+- [Twitch](https://www.twitch.tv/sapphixcatt)
+- [TikTok](https://www.tiktok.com/@sapphix_catt)
 
 ## GD Web Ports
-So the button that says **Full Version** that takes you to the GD Web Ports page which looks like this
 
-![Alt text](readme-images/gdwebports.png)
-Those web ports are slightly modded but they do work as you can see here
+Clicking **Full Version** opens the GD Web Ports section.
 
-![Alt text](readme-images/workinggdwebport.png)
-also see those 3 dots on the bottom-right? those are the modded stuff
+![GD Web Ports menu](readme-images/gdwebports.png)
 
-as of right now the features there are
+The ports are lightly modded and playable—the three dots in the bottom-right corner open the extra mod controls.
 
-* Save Progress
-* Download Progress
-* Import Progress
-* Import a Texturepack (zip)
-* Song Downloader
-* Jukebox
-* Texture Workshop
-* Revert Texturepacks if changed
-* And clear data
+![Running GD Web Port](readme-images/workinggdwebport.png)
 
-As shown here
+### Modded Features
 
-![Alt text](readme-images/gdwebportmenu.png)
+- Save progress
+- Download progress
+- Import progress
+- Import a texture pack (`.zip`)
+- Song downloader
+- Jukebox
+- Texture Workshop
+- Revert texture packs
+- Clear data
+
+![GD Web Port mod menu](readme-images/gdwebportmenu.png)
 
 ## Games
-The button of the middle of the page that shows the **arrow pointing to the right**
 
-it is going to take you to the games place where you can play games
+The right-arrow button in the middle of the page opens the games section.
 
-This is how it looks like as of right now
-![Alt text](readme-images/unblockedgames.png)
-these are the games
-
-![Alt text](readme-images/othertools.png)
-these are the tools
+![Games page](readme-images/unblockedgames.png)
 
 ## Tools
-So when you click the button on the bottom-middle that says **Tools**
 
-it will take you to this screen
+Clicking **Tools** at the bottom-middle opens the utilities hub.
 
-![Alt text](readme-images/tools.png)
+![Tools hub](readme-images/tools.png)
+![Additional tools view](readme-images/othertools.png)
 
-* RobTop Games Logo Generator
-
-In here you can type whatever text you want and it will show it with the robtop text logo
-
-you can even recolor the text or show & hide different layers
-
-* GD Save Editor
-This is just a fork of GD Colon's Save Explorer but i vibe coded it so that you can change the values of stats
-
-***Its basically cheating***
+- **RobTop Games Logo Generator:** Type custom text in the RobTop logo style, recolor it, and toggle layers.
+- **GD Save Editor:** A vibe-coded fork of GD Colon's Save Explorer for editing stat values (*basically cheating*).
 
 ## Flood My History
-in here you can flood your search history with fake google searches that look real unless you look closely
 
-and you can change the language of the google searches if you want to but optional
-![Alt text](readme-images/floodhistory.png)
+Opens a utility that pushes realistic-looking search entries into browser history with an optional language selector in the top-right corner.
+
+![Flood My History utility](readme-images/floodhistory.png)
 
 ## Other Things
-You see that GD Cube on the top? that takes you to my [GD Browser](https://gdbrowser.com/u/sapphixcatt) profile
 
-the settings button on the bottom-right when you click it a popup appears and you can choose between if you want about:blank cloaking
-
-Lastly the SapphixCatt logo on the bottom-left it just copies the website url
+- **Top Cube:** Opens my [GD Browser](https://gdbrowser.com/u/sapphixcatt) profile.
+- **Settings (bottom-right):** Opens a modal to toggle `about:blank` cloaking.
+- **SapphixCatt Logo (bottom-left):** Copies the current page URL.
 
 ## Credits
-* **RobTop Games** Original Creator of the Geometry Dash assets and the game
 
-* **GD Colon** Original Creator of Geometry Dash Savefile Explorer
-
-* **Bog** One of the GD Webport Makers
-
-* **Ale7208** One of the improvers of Bogs Webport
-
-* **Swabbed** One of the creators of the GD Spinoff Webports
-
-* **SapphixCatt** Adding some Geode mods to the web port like Jukebox and Texture Workshop
+- **RobTop Games:** Original creator of Geometry Dash and its assets.
+- **GD Colon:** Original creator of Geometry Dash Savefile Explorer.
+- **Bog:** One of the GD Webport creators.
+- **Ale7208:** Contributor/improver of Bog's web port.
+- **Swabbed:** Creator of GD spinoff web ports.
+- **SapphixCatt:** Added Geode-inspired mods (such as Jukebox and Texture Workshop) to the web port and built the site hub.
